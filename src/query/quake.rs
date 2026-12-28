@@ -79,7 +79,14 @@ pub fn parse(packet: &[u8], headers: &[&str]) -> Option<Status> {
         // The hostname keeps its Quake 3 colour codes (^0–^9): the UI renders
         // them as real colours; every other value stays plain.
         let keep = k == "sv_hostname" || k == "hostname";
-        kv.push((k.to_string(), if keep { v.to_string() } else { strip_q3_colors(v) }));
+        kv.push((
+            k.to_string(),
+            if keep {
+                v.to_string()
+            } else {
+                strip_q3_colors(v)
+            },
+        ));
     }
     let rules = rules_from(kv);
     let mut players = Vec::new();
