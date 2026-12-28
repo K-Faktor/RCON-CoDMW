@@ -754,5 +754,15 @@
  "{server}: {name} wrote: {text}": "{server}: {name} пишет: {text}",
  "{shown} of {count} maps": "{shown} из {count} карт",
  "{total} total": "Всего: {total}",
- "Ø Ping": "Ø Пинг"
+ "Ø Ping": "Ø Пинг",
+ "RCON password verified": "RCON-пароль проверен",
+ "CoD servers have no ban list command (listid/listip do not exist); bans are kept in ban.txt on the server": "*** У серверов CoD нет команды списка банов (listid/listip не существуют); баны хранятся в ban.txt на сервере",
+ "No maps in sv_mapRotation. Type the map name in Search and press Enter.": "В sv_mapRotation нет карт. Введите имя карты в поиске и нажмите Enter.",
+ "{count} maps from sv_mapRotation": "{count} карт из sv_mapRotation",
+ "CoD servers cannot ban by IP over RCON": "Серверы CoD не умеют банить по IP через RCON",
+ "Unbanning needs ban.txt on the server (no RCON command)": "Разбан выполняется через ban.txt на сервере (команды RCON нет)",
+ "The Global ID Database holds Steam IDs; CoD servers ban by client number": "Глобальная база ID хранит Steam ID; серверы CoD банят по номеру игрока",
+ "CoD servers keep bans in ban.txt; there is no unban command": "Серверы CoD хранят баны в ban.txt; команды разбана нет",
+ "No ban list commands on CoD (bans live in ban.txt)": "Команд списка банов у CoD нет (баны в ban.txt)",
+ "Steam IDs do not apply to CoD servers": "Steam ID не применимы к серверам CoD"
 }

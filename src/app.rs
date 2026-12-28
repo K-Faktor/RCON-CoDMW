@@ -374,6 +374,14 @@ impl Server {
         matches!(self.protocol(), Protocol::Quake3 | Protocol::Quake)
     }
 
+    /// Call of Duty on the Quake 3 engine (CoD, CoD2, CoD4, CoDUO, CoDWW, CoDMW2):
+    /// its RCON uses the CoD commands (`clientkick`, `banClient`, `tempBanClient`, `map`),
+    /// not the Source ones (`kickid`, `banid`, `addip`, `changelevel`).
+    fn is_cod(&self) -> bool {
+        self.listed_game()
+            .is_some_and(|g| matches!(g.key, "CoD" | "CoD2" | "CoD4" | "CoDUO" | "CoDWW" | "CoDMW2"))
+    }
+
     fn rcon_kind(&self) -> RconKind {
         if self.is_quake_rcon() {
             RconKind::Quake
@@ -772,13 +780,10 @@ impl Server {
         self.info.as_ref().is_some_and(|i| i.goldsrc)
     }
 
-    /// Kick command for this engine (HLDS has no `kickid`).
+    /// Kick command for this engine (HLDS has no `kickid`, CoD has no `kickid`
+    /// and takes no reason).
     fn kick_cmd(&self, userid: u32, reason: &str) -> String {
-        if self.is_goldsrc() {
-            format!("kick #{userid} \"{reason}\"")
-        } else {
-            format!("kickid {userid} \"{reason}\"")
-        }
+        kick_command(self.is_cod(), self.is_goldsrc(), userid, reason)
     }
 
     /// `amx_map` (AMX Mod X) or `sm_map` (SourceMod) if the server has it (public cvar in
@@ -794,13 +799,10 @@ impl Server {
         }
     }
 
-    /// The command that changes the level to `map`.
+    /// The command that changes the level to `map` (`map <name>` on CoD).
     fn change_level_cmd(&self, with_admin_plugin: bool, map: &str) -> String {
-        let cmd = with_admin_plugin
-            .then(|| self.admin_map_cmd())
-            .flatten()
-            .unwrap_or("changelevel");
-        format!("{cmd} {map}")
+        let plugin = with_admin_plugin.then(|| self.admin_map_cmd()).flatten();
+        change_level_command(self.is_cod(), plugin, map)
     }
 
     fn matches(&self, needle: &str) -> bool {
@@ -4474,6 +4476,16 @@ impl RconCodmwApp {
             Action::FetchBans(id) => {
                 // Shown in the console like in HLSW, so the raw server answer can be checked.
                 if let Some(s) = self.server_mut(id) {
+                    if s.is_cod() {
+                        // Stock CoD servers have no ban list command: the bans live in
+                        // ban.txt on the server and can only be managed there.
+                        s.bans.clear();
+                        s.ban_selected = None;
+                        s.append_console(&tr!(
+                            "*** CoD servers have no ban list command (listid/listip do not exist); bans are kept in ban.txt on the server"
+                        ));
+                        return;
+                    }
                     s.use_typed_rcon_password();
                     s.rcon_send("listid", RconTag::BanIds);
                     s.rcon_send("listip", RconTag::BanIps);
@@ -4488,6 +4500,22 @@ impl RconCodmwApp {
                     s.maps.clear();
                     s.maps_loading = true;
                     s.maps_status = tr!("Loading maps…").into();
+                    if s.is_cod() {
+                        // No `maps *` on CoD: the map rotation is the sv_mapRotation cvar.
+                        let rotation: Vec<String> = s
+                            .rule("sv_mapRotation")
+                            .map(parse_map_rotation)
+                            .unwrap_or_default();
+                        merge_maps(&mut s.maps, rotation);
+                        s.maps_loading = false;
+                        s.maps_status = if s.maps.is_empty() {
+                            tr!("No maps in sv_mapRotation. Type the map name in Search and press Enter.")
+                                .into()
+                        } else {
+                            tr!("{count} maps from sv_mapRotation", count = s.maps.len())
+                        };
+                        return;
+                    }
                     s.use_typed_rcon_password();
                     s.rcon_send("maps *", RconTag::Maps);
                     s.rcon_send("listmaps", RconTag::MapCycle);
@@ -4497,6 +4525,11 @@ impl RconCodmwApp {
                 if let Some(s) = self.server_mut(id)
                     && let Some(ban) = s.ban_selected.and_then(|i| s.bans.get(i)).cloned()
                 {
+                    if s.is_cod() {
+                        self.status_message =
+                            tr!("Unbanning needs ban.txt on the server (no RCON command)").into();
+                        return;
+                    }
                     let (remove, write) = if ban.is_ip {
                         ("removeip", "writeip")
                     } else {
@@ -4596,6 +4629,11 @@ impl RconCodmwApp {
             Action::BansFromIdDb(id) => {
                 let ids: Vec<String> = self.iddb.banned().map(str::to_string).collect();
                 if let Some(s) = self.server_mut(id) {
+                    if s.is_cod() {
+                        self.status_message =
+                            tr!("The Global ID Database holds Steam IDs; CoD servers ban by client number").into();
+                        return;
+                    }
                     s.use_typed_rcon_password();
                     for i in &ids {
                         s.rcon_send(format!("banid 0 {i}"), RconTag::Silent);
@@ -4615,6 +4653,23 @@ impl RconCodmwApp {
                 }
                 let minutes = self.ban_minutes;
                 if let Some(s) = self.server_mut(id) {
+                    if s.is_cod() {
+                        if ip {
+                            self.status_message =
+                                tr!("CoD servers cannot ban by IP over RCON").into();
+                            return;
+                        }
+                        // The input is a client number (as in `status`).
+                        let cmd = if minutes == 0 {
+                            format!("banClient {ident}")
+                        } else {
+                            format!("tempBanClient {ident}")
+                        };
+                        s.use_typed_rcon_password();
+                        s.rcon_send(cmd, RconTag::Console);
+                        self.ban_input.clear();
+                        return;
+                    }
                     let (add, write) = if ip {
                         ("addip", "writeip")
                     } else {
@@ -4733,8 +4788,21 @@ impl RconCodmwApp {
             } => {
                 if let Some(s) = self.server_mut(id) {
                     s.use_typed_rcon_password();
+                    let cod = s.is_cod();
                     let mut cmds = Vec::new();
-                    if ip {
+                    // The ban list on the server is saved with writeid/writeip; CoD has no
+                    // such command (its bans land in ban.txt themselves).
+                    let mut write = Some(if ip { "writeip" } else { "writeid" });
+                    if cod {
+                        // CoD bans by client number: banClient is permanent, tempBanClient
+                        // temporary. Both drop the player from the server themselves.
+                        cmds.push(if minutes == 0 {
+                            format!("banClient {userid}")
+                        } else {
+                            format!("tempBanClient {userid}")
+                        });
+                        write = None;
+                    } else if ip {
                         cmds.push(format!("addip {minutes} {target}"));
                         if kick {
                             cmds.push(s.kick_cmd(userid, tr!("Banned by admin")));
@@ -4755,7 +4823,9 @@ impl RconCodmwApp {
                     for cmd in cmds {
                         s.rcon_send(cmd, RconTag::Console);
                     }
-                    s.rcon_send(if ip { "writeip" } else { "writeid" }, RconTag::Silent);
+                    if let Some(write) = write {
+                        s.rcon_send(write, RconTag::Silent);
+                    }
                     s.last_status = None;
                     s.bans.clear(); // reload the ban list next time
                 }
@@ -6247,8 +6317,9 @@ impl RconCodmwApp {
                 let quake = self.servers[idx].is_quake_rcon();
                 let resp = ui.add_enabled_ui(rcon, |ui| match self.tab {
                     // Source's ban list (listid, banid) and map list (maps *) do not exist
-                    // there; Console and Chat do.
-                    Tab::BanList | Tab::ChangeLevel if quake => {
+                    // on Quake engines; Console and Chat do. CoD has its own commands
+                    // (banClient, map, sv_mapRotation) and gets working tabs.
+                    Tab::BanList | Tab::ChangeLevel if quake && !self.servers[idx].is_cod() => {
                         ui.add_enabled_ui(false, |ui| {
                             ui.label(tr!("Not available for this game: use the Console tab"))
                         });
@@ -7577,6 +7648,9 @@ impl RconCodmwApp {
         let ban_minutes = &mut self.ban_minutes;
         let s = &mut self.servers[idx];
         let id = s.id;
+        // CoD has no writeid/writeip/removeid and no Steam IDs: only banning by client
+        // number (AddBan / the player menu) works there.
+        let cod = s.is_cod();
 
         egui::Panel::right("ban_controls")
             .frame(Frame::new().inner_margin(Margin {
@@ -7595,44 +7669,68 @@ impl RconCodmwApp {
                     }
                     if ui
                         .add_enabled(
-                            s.ban_selected.is_some(),
+                            s.ban_selected.is_some() && !cod,
                             Button::new(tr!("Unban")).min_size(egui::vec2(80.0, 18.0)),
                         )
+                        .on_disabled_hover_text(tr!(
+                            "CoD servers keep bans in ban.txt; there is no unban command"
+                        ))
                         .clicked()
                     {
                         actions.push(Action::Unban(id));
                     }
                 });
                 ui.horizontal(|ui| {
-                    if ui
-                        .add(Button::new(tr!("Write")).min_size(egui::vec2(80.0, 18.0)))
-                        .on_hover_text(tr!("Save the ban lists on the server (writeid / writeip)"))
-                        .clicked()
-                    {
-                        actions.push(Action::BanCommand(id, "writeid;writeip"));
-                    }
-                    if ui
-                        .add(Button::new(tr!("Reload")).min_size(egui::vec2(80.0, 18.0)))
-                        .on_hover_text(tr!("Reload banned.cfg / listip.cfg on the server"))
-                        .clicked()
-                    {
-                        actions.push(Action::BanCommand(id, "exec banned.cfg;exec listip.cfg"));
+                    ui.add_enabled_ui(!cod, |ui| {
+                        if ui
+                            .add(Button::new(tr!("Write")).min_size(egui::vec2(80.0, 18.0)))
+                            .on_hover_text(tr!(
+                                "Save the ban lists on the server (writeid / writeip)"
+                            ))
+                            .clicked()
+                        {
+                            actions.push(Action::BanCommand(id, "writeid;writeip"));
+                        }
+                        if ui
+                            .add(Button::new(tr!("Reload")).min_size(egui::vec2(80.0, 18.0)))
+                            .on_hover_text(tr!("Reload banned.cfg / listip.cfg on the server"))
+                            .clicked()
+                        {
+                            actions.push(Action::BanCommand(id, "exec banned.cfg;exec listip.cfg"));
+                        }
+                    });
+                    if cod {
+                        ui.label(
+                            RichText::new(tr!("No ban list commands on CoD (bans live in ban.txt)"))
+                                .color(p.weak_text),
+                        );
                     }
                 });
                 ui.horizontal(|ui| {
-                    if ui
-                        .add(Button::new(tr!("To ID Database")).min_size(egui::vec2(80.0, 18.0)))
-                        .on_hover_text(tr!("Add the banned IDs to the Global ID Database"))
-                        .clicked()
-                    {
-                        actions.push(Action::BansToIdDb(id));
-                    }
-                    if ui
-                        .add(Button::new(tr!("From ID Database")).min_size(egui::vec2(80.0, 18.0)))
-                        .on_hover_text(tr!("Add all bans from Global ID Database"))
-                        .clicked()
-                    {
-                        actions.push(Action::BansFromIdDb(id));
+                    ui.add_enabled_ui(!cod, |ui| {
+                        if ui
+                            .add(Button::new(tr!("To ID Database")).min_size(egui::vec2(80.0, 18.0)))
+                            .on_hover_text(tr!("Add the banned IDs to the Global ID Database"))
+                            .clicked()
+                        {
+                            actions.push(Action::BansToIdDb(id));
+                        }
+                        if ui
+                            .add(Button::new(tr!("From ID Database")).min_size(egui::vec2(
+                                80.0, 18.0,
+                            )))
+                            .on_hover_text(tr!("Add all bans from Global ID Database"))
+                            .clicked()
+                        {
+                            actions.push(Action::BansFromIdDb(id));
+                        }
+                    });
+                    if cod {
+                        ui.label(
+                            RichText::new(tr!("Steam IDs do not apply to CoD servers")).color(
+                                p.weak_text,
+                            ),
+                        );
                     }
                 });
                 ui.add_space(6.0);
@@ -9625,11 +9723,20 @@ fn server_table(
                                     Sense::hover(),
                                 );
                                 let passworded = info.is_some_and(|i| i.passworded);
-                                draw_key(ui.painter(), slot, passworded);
-                                response.on_hover_text(if passworded {
-                                    tr!("With password")
+                                // The RCON check outranks the join password: a verified
+                                // RCON login is what the key's green state is for.
+                                let key_state = if s.rcon_status == RconStatus::Ok {
+                                    KeyState::Green
+                                } else if passworded {
+                                    KeyState::Gold
                                 } else {
-                                    tr!("Without password")
+                                    KeyState::None
+                                };
+                                draw_key(ui.painter(), slot, key_state);
+                                response.on_hover_text(match key_state {
+                                    KeyState::Green => tr!("RCON password verified"),
+                                    KeyState::Gold => tr!("With password"),
+                                    KeyState::None => tr!("Without password"),
                                 });
                                 let mut name =
                                     RichText::new(info.map(|i| i.name.clone()).unwrap_or_default());
@@ -10273,12 +10380,28 @@ const KEY_GAP: f32 = 3.0;
 /// HLSW's gold key of password-protected servers: the bow at the top right, the blade with
 /// its teeth towards the bottom left, 18 px tall like HLSW's, centred on the cell `slot`.
 /// Without a password the key stays, greyed out, so every row shows the same symbol.
-fn draw_key(painter: &egui::Painter, slot: egui::Rect, passworded: bool) {
+/// State of the key in the server list: grey (no passwords), gold (a password to join
+/// the server), green (the RCON password was verified with Test).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KeyState {
+    None,
+    Gold,
+    Green,
+}
+
+fn draw_key(painter: &egui::Painter, slot: egui::Rect, state: KeyState) {
     let side = 18.0_f32.min(slot.width());
     let s = side / 16.0;
     let origin = slot.center() - egui::vec2(side, side) / 2.0;
     let at = |x: f32, y: f32| origin + egui::vec2(x * s, y * s);
-    let (outline, gold, light) = if passworded {
+    let (outline, gold, light) = if state == KeyState::Green {
+        // Verified RCON password: a green key stands out from the gold join-password key.
+        (
+            Color32::from_rgb(0x1E, 0x6B, 0x34),
+            Color32::from_rgb(0x3F, 0xBF, 0x5F),
+            Color32::from_rgb(0x9F, 0xE8, 0xA8),
+        )
+    } else if state == KeyState::Gold {
         (
             Color32::from_rgb(0xC4, 0x7A, 0x12),
             Color32::from_rgb(0xF6, 0xC7, 0x3C),
@@ -13281,6 +13404,22 @@ fn merge_maps(maps: &mut Vec<String>, new: Vec<String>) {
     maps.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
 }
 
+/// CoD `sv_mapRotation` cvar ("gametype dm map mp_crash map mp_overgrown"): the map
+/// name after every `map` token, in order, without duplicates.
+fn parse_map_rotation(rotation: &str) -> Vec<String> {
+    let mut maps = Vec::new();
+    let mut words = rotation.split_whitespace();
+    while let Some(w) = words.next() {
+        if w.eq_ignore_ascii_case("map")
+            && let Some(m) = words.next()
+            && !maps.iter().any(|x| x == m)
+        {
+            maps.push(m.to_string());
+        }
+    }
+    maps
+}
+
 /// `listmaps` output: one map name per line (mapcycle), header lines are skipped.
 fn parse_map_cycle(text: &str) -> Vec<String> {
     text.lines()
@@ -13555,6 +13694,28 @@ fn filter_matches(f: &crate::filter::ServerFilter, s: &Server, country: &str) ->
     })
 }
 
+/// Kick command for the engine family: CoD (`clientkick`, no reason parameter),
+/// GoldSrc (`kick #<userid>`), Source (`kickid <userid> "<reason>"`).
+fn kick_command(is_cod: bool, is_goldsrc: bool, userid: u32, reason: &str) -> String {
+    if is_cod {
+        format!("clientkick {userid}")
+    } else if is_goldsrc {
+        format!("kick #{userid} \"{reason}\"")
+    } else {
+        format!("kickid {userid} \"{reason}\"")
+    }
+}
+
+/// Level change command: CoD uses `map <name>`; Source uses the admin plugin command
+/// (`amx_map`, `sm_map`) when present, else `changelevel`.
+fn change_level_command(is_cod: bool, admin_plugin: Option<&str>, map: &str) -> String {
+    if is_cod {
+        format!("map {map}")
+    } else {
+        format!("{} {map}", admin_plugin.unwrap_or("changelevel"))
+    }
+}
+
 /// Splits a parameter line like a shell: spaces separate, "double quotes" group.
 fn split_args(line: &str) -> Vec<String> {
     let mut out = Vec::new();
@@ -13712,6 +13873,47 @@ fn status_line(message: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn kick_command_matches_the_engine() {
+        // CoD (Quake 3 engine, but CoD commands): no kickid, no reason parameter.
+        assert_eq!(kick_command(true, false, 4, "Kicked by admin"), "clientkick 4");
+        // GoldSrc kicks by userid with a reason; Source uses kickid.
+        assert_eq!(kick_command(false, true, 7, "go"), "kick #7 \"go\"");
+        assert_eq!(kick_command(false, false, 7, "go"), "kickid 7 \"go\"");
+    }
+
+    #[test]
+    fn change_level_command_matches_the_engine() {
+        // CoD changes the map with `map`; admin plugins and changelevel are Source-only.
+        assert_eq!(change_level_command(true, None, "mp_crash"), "map mp_crash");
+        assert_eq!(
+            change_level_command(true, Some("amx_map"), "mp_crash"),
+            "map mp_crash"
+        );
+        assert_eq!(
+            change_level_command(false, Some("sm_map"), "de_dust2"),
+            "sm_map de_dust2"
+        );
+        assert_eq!(
+            change_level_command(false, None, "de_dust2"),
+            "changelevel de_dust2"
+        );
+    }
+
+    #[test]
+    fn cod_map_rotation_parsing() {
+        assert_eq!(
+            parse_map_rotation("gametype dm map mp_crash map mp_overgrown"),
+            vec!["mp_crash".to_string(), "mp_overgrown".to_string()]
+        );
+        // Repeated maps appear once, order is kept, other tokens are skipped.
+        assert_eq!(
+            parse_map_rotation("map mp_a gametype war map mp_b map mp_a"),
+            vec!["mp_a".to_string(), "mp_b".to_string()]
+        );
+        assert!(parse_map_rotation("").is_empty());
+    }
 
     #[test]
     fn game_search_and_arrows() {

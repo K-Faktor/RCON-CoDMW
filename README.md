@@ -1,6 +1,6 @@
 <p align="center"><img src="packaging/linux/rcon-codmw.png" alt="Значок RCON CoDMW" width="128"></p>
 
-# RCON CoDMW 1.0.6
+# RCON CoDMW 1.0.7
 
 **RCON CoDMW** — бесплатная программа для просмотра игровых серверов и администрирования по RCON. Проект основан на openHLSW 0.14.0 и написан на Rust.
 
@@ -19,6 +19,7 @@
 - отдельные ссылки на сайт CoDMW и GitHub;
 - понятные сообщения об ошибках проверки обновлений GitHub;
 - автоматический выбор обновления того же типа: MSI, EXE или portable ZIP;
+- для Call of Duty — свои RCON-команды (`clientkick`, `banClient`, `tempBanClient`, `map`) и зелёный ключ в списке серверов после проверки RCON;
 - русские мастера установки MSI и EXE;
 - SHA-256 для каждого выпускаемого пакета.
 
@@ -34,17 +35,17 @@ GitHub Actions собирает три независимых варианта:
 
 | Пакет | Назначение |
 |---|---|
-| `rcon-codmw-v1.0.6-windows-x64.msi` | Установка через русский WiX-мастер, выбор папки, ярлык в меню «Пуск». |
-| `rcon-codmw-v1.0.6-windows-x64-setup.exe` | Установка через русский NSIS-мастер, запись в «Установка и удаление программ», деинсталлятор. |
-| `rcon-codmw-v1.0.6-windows-x64-portable.zip` | Portable-версия без установки. Распакуйте архив и запустите `RCON CoDMW.exe`. |
+| `rcon-codmw-v1.0.7-windows-x64.msi` | Установка через русский WiX-мастер, выбор папки, ярлык в меню «Пуск». |
+| `rcon-codmw-v1.0.7-windows-x64-setup.exe` | Установка через русский NSIS-мастер, запись в «Установка и удаление программ», деинсталлятор. |
+| `rcon-codmw-v1.0.7-windows-x64-portable.zip` | Portable-версия без установки. Распакуйте архив и запустите `RCON CoDMW.exe`. |
 
 Дополнительно в пакеты входят консольные программы `rcon-codmw-cli` и `rcon-codmw-tui`, русский README, история изменений и лицензионные уведомления.
 
 Каждый файл имеет отдельный `.sha256`. Проверка в PowerShell:
 
 ```powershell
-$expected = (Get-Content '.\rcon-codmw-v1.0.6-windows-x64.msi.sha256').Split(' ')[0]
-$actual = (Get-FileHash '.\rcon-codmw-v1.0.6-windows-x64.msi' -Algorithm SHA256).Hash.ToLowerInvariant()
+$expected = (Get-Content '.\rcon-codmw-v1.0.7-windows-x64.msi.sha256').Split(' ')[0]
+$actual = (Get-FileHash '.\rcon-codmw-v1.0.7-windows-x64.msi' -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($expected -ne $actual) { throw 'SHA-256 не совпадает' }
 ```
 
@@ -76,17 +77,17 @@ Workflow [.github/workflows/build.yml](.github/workflows/build.yml) выполн
 
 Основная ветка — `main`, runner — `windows-2025`, Rust — `1.95.0`, WiX — `5.0.2`, NSIS устанавливается через Chocolatey.
 
-### Публикация версии 1.0.6
+### Публикация версии 1.0.7
 
 Создайте общедоступный репозиторий `K-Faktor/RCON-CoDMW`, поместите этот исходник в `main`, затем создайте тег **на том коммите, который должен быть выпущен**:
 
 ```bash
 git fetch origin
-git tag -a v1.0.6 -m "RCON CoDMW 1.0.6" origin/main
-git push origin refs/tags/v1.0.6
+git tag -a v1.0.7 -m "RCON CoDMW 1.0.7" origin/main
+git push origin refs/tags/v1.0.7
 ```
 
-Если тег уже указывает на старый коммит, его необходимо осознанно перенести на нужный коммит. Workflow проверяет совпадение `v1.0.6` с `version = "1.0.6"` в `Cargo.toml` и не публикует несоответствующий пакет.
+Если тег уже указывает на старый коммит, его необходимо осознанно перенести на нужный коммит. Workflow проверяет совпадение `v1.0.7` с `version = "1.0.7"` в `Cargo.toml` и не публикует несоответствующий пакет.
 
 Обычный push в `main` и pull request только проверяют проект и создают временный artifact, не публикуя релиз.
 
