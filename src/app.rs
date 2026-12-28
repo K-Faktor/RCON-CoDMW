@@ -9499,6 +9499,66 @@ pub(crate) fn fit(ui: &Ui) -> egui::TextWrapMode {
     }
 }
 
+/// The Quake 3 / CoD colour palette behind ^0–^9 in server and player names.
+fn q3_color(code: u8) -> Color32 {
+    match code {
+        b'0' => Color32::from_rgb(0x20, 0x20, 0x20),
+        b'1' => Color32::from_rgb(0xFF, 0x40, 0x40),
+        b'2' => Color32::from_rgb(0x40, 0xD0, 0x40),
+        b'3' => Color32::from_rgb(0xE8, 0xD0, 0x30),
+        b'4' => Color32::from_rgb(0x50, 0x80, 0xF0),
+        b'5' => Color32::from_rgb(0x40, 0xD0, 0xD0),
+        b'6' => Color32::from_rgb(0xE0, 0x50, 0xE0),
+        b'7' => Color32::from_rgb(0xF0, 0xF0, 0xF0),
+        b'8' => Color32::from_rgb(0xF0, 0xA0, 0x30),
+        _ => Color32::from_rgb(0xA0, 0xA0, 0xA0),
+    }
+}
+
+/// Append one coloured run of text to a layout job (no-op for empty runs).
+fn push_job_section(
+    job: &mut egui::text::LayoutJob,
+    text: &str,
+    color: Color32,
+    font: &egui::FontId,
+) {
+    if text.is_empty() {
+        return;
+    }
+    job.append(
+        text,
+        0.0,
+        egui::TextFormat {
+            font_id: font.clone(),
+            color,
+            ..Default::default()
+        },
+    );
+}
+
+/// Render text that may contain Quake 3 colour codes (^0–^9) with real
+/// colours. A code switches the colour for the text after it; a '^' not
+/// followed by a digit is kept verbatim, as is a trailing '^'.
+fn q3_layout_job(text: &str, base: Color32, font: egui::FontId) -> egui::text::LayoutJob {
+    let mut job = egui::text::LayoutJob::default();
+    let bytes = text.as_bytes();
+    let mut color = base;
+    let mut start = 0usize;
+    let mut i = 0usize;
+    while i + 1 < bytes.len() {
+        if bytes[i] == b'^' && bytes[i + 1].is_ascii_digit() {
+            push_job_section(&mut job, &text[start..i], color, &font);
+            color = q3_color(bytes[i + 1]);
+            i += 2;
+            start = i;
+        } else {
+            i += 1;
+        }
+    }
+    push_job_section(&mut job, &text[start..bytes.len()], color, &font);
+    job
+}
+
 /// One list cell. Selected rows use the selection text color for everything.
 fn cell(
     row: &mut TableRow<'_, '_>,
@@ -9790,12 +9850,19 @@ fn server_table(
                                     KeyState::Gold => tr!("With password"),
                                     KeyState::None => tr!("Without password"),
                                 });
-                                let mut name =
-                                    RichText::new(info.map(|i| i.name.clone()).unwrap_or_default());
-                                if let (Some(c), false) = (red, sel) {
-                                    name = name.color(c);
-                                }
-                                ui.add(Label::new(name).wrap_mode(fit(ui)).selectable(false));
+                                // Names may carry Quake 3 colour codes (^0–^9): show them
+                                // as real colours, keeping the offline/selection tint as base.
+                                let name_text = info.map(|i| i.name.clone()).unwrap_or_default();
+                                let base = match (red, sel) {
+                                    (Some(c), false) => c,
+                                    _ => p.text,
+                                };
+                                let font = TextStyle::Body.resolve(ui.style());
+                                ui.add(
+                                    Label::new(q3_layout_job(&name_text, base, font))
+                                        .wrap_mode(fit(ui))
+                                        .selectable(false),
+                                );
                             });
                         }
                         Col::Game => {
@@ -10103,16 +10170,14 @@ fn info_panel(
                 ui.add_space(3.0);
                 match &title {
                     Some(t) => {
+                        let mut font = egui::TextStyle::Body.resolve(ui.style());
+                        font.size = title_size;
+                        font.family = crate::theme::bold();
                         let r = ui.add(
-                            Label::new(
-                                RichText::new(t)
-                                    .color(p.text)
-                                    .size(title_size)
-                                    .family(crate::theme::bold()),
-                            )
-                            .wrap()
-                            .selectable(false)
-                            .sense(Sense::click()),
+                            Label::new(q3_layout_job(t, p.text, font))
+                                .wrap()
+                                .selectable(false)
+                                .sense(Sense::click()),
                         );
                         copy.menu(&r, tr!("Name"), t);
                     }
@@ -14401,6 +14466,30 @@ mod tests {
         });
         out.textures_delta.clear();
         widths
+    }
+
+    #[test]
+    fn q3_color_codes_become_colored_sections() {
+        let font = egui::FontId::proportional(14.0);
+        let base = Color32::from_rgb(200, 200, 200);
+        let job = q3_layout_job("^1Red ^2Green^x plain ^7end", base, font.clone());
+        // Three codes -> three coloured runs; ^x without a digit stays in the text.
+        assert_eq!(job.sections.len(), 3);
+        assert_eq!(&job.text[job.sections[0].byte_range.clone()], "Red ");
+        assert_eq!(job.sections[0].format.color, q3_color(b'1'));
+        assert_eq!(&job.text[job.sections[1].byte_range.clone()], "Green^x plain ");
+        assert_eq!(job.sections[1].format.color, q3_color(b'2'));
+        assert_eq!(&job.text[job.sections[2].byte_range.clone()], "end");
+        assert_eq!(job.sections[2].format.color, q3_color(b'7'));
+        // A trailing code with nothing after it adds no empty section.
+        let tail = q3_layout_job("plain ^3", base, font);
+        assert_eq!(tail.sections.len(), 1);
+        assert_eq!(tail.text, "plain ");
+        // Without codes: one run, base colour, text unchanged.
+        let plain = q3_layout_job("No codes here", base, egui::FontId::proportional(14.0));
+        assert_eq!(plain.sections.len(), 1);
+        assert_eq!(plain.text, "No codes here");
+        assert_eq!(plain.sections[0].format.color, base);
     }
 
     #[test]
