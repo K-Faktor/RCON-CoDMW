@@ -4543,12 +4543,11 @@ impl RconCodmwApp {
                         // No `maps *` on CoD: the map rotation is the sv_mapRotation cvar.
                         // It is not part of the getstatus infostring on CoD4X, so ask the
                         // cvar itself (on the Quake engine entering a cvar prints its value).
-                        merge_maps(
-                            &mut s.maps,
-                            s.rule("sv_mapRotation")
-                                .map(parse_map_rotation)
-                                .unwrap_or_default(),
-                        );
+                        let rotation = s
+                            .rule("sv_mapRotation")
+                            .map(parse_map_rotation)
+                            .unwrap_or_default();
+                        merge_maps(&mut s.maps, rotation);
                         s.use_typed_rcon_password();
                         s.rcon_send("sv_mapRotation", RconTag::MapRotation);
                         return;
