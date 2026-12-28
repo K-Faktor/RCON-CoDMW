@@ -14477,7 +14477,10 @@ mod tests {
         assert_eq!(job.sections.len(), 3);
         assert_eq!(&job.text[job.sections[0].byte_range.clone()], "Red ");
         assert_eq!(job.sections[0].format.color, q3_color(b'1'));
-        assert_eq!(&job.text[job.sections[1].byte_range.clone()], "Green^x plain ");
+        assert_eq!(
+            &job.text[job.sections[1].byte_range.clone()],
+            "Green^x plain "
+        );
         assert_eq!(job.sections[1].format.color, q3_color(b'2'));
         assert_eq!(&job.text[job.sections[2].byte_range.clone()], "end");
         assert_eq!(job.sections[2].format.color, q3_color(b'7'));
