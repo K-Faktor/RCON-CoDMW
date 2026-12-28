@@ -14474,7 +14474,7 @@ mod tests {
         let base = Color32::from_rgb(200, 200, 200);
         let text_of = |job: &egui::text::LayoutJob, i: usize| {
             let r = &job.sections[i].byte_range;
-            job.text[r.start.index()..r.end.index()].to_string()
+            job.text[r.start.0..r.end.0].to_string()
         };
         let job = q3_layout_job("^1Red ^2Green^x plain ^7end", base, font.clone());
         // Three codes -> three coloured runs; ^x without a digit stays in the text.
