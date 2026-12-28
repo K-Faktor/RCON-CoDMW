@@ -3067,7 +3067,11 @@ impl RconCodmwApp {
             .to_string();
         if let Some(s) = self.server_mut(id) {
             s.last_connected = Some(now.clone());
-            let name = s.info.as_ref().map(|i| i.name.clone()).unwrap_or_default();
+            let name = s
+                .info
+                .as_ref()
+                .map(|i| plain_name(&i.name))
+                .unwrap_or_default();
             self.connect_log.push(format!("{now}   {addr}   {name}"));
             if self.connect_log.len() > 500 {
                 self.connect_log.remove(0);
@@ -3114,7 +3118,11 @@ impl RconCodmwApp {
         };
         let password = self.join_password.trim().to_string();
         let nick = self.settings.player_name.trim().to_string();
-        let server_name = s.info.as_ref().map(|i| i.name.clone()).unwrap_or_default();
+        let server_name = s
+            .info
+            .as_ref()
+            .map(|i| plain_name(&i.name))
+            .unwrap_or_default();
 
         let voice_url = match game.protocol {
             Protocol::TeamSpeak3 => {
@@ -6981,7 +6989,7 @@ impl RconCodmwApp {
         let idx = self.selected_index();
         let title = match idx.and_then(|i| self.servers[i].info.as_ref()) {
             Some(info) if !info.name.is_empty() => {
-                format!("RCON CoDMW {} – {}", tr!("Console"), info.name)
+                format!("RCON CoDMW {} – {}", tr!("Console"), plain_name(&info.name))
             }
             _ => format!("RCON CoDMW {}", tr!("Console")),
         };
@@ -7208,7 +7216,7 @@ impl RconCodmwApp {
                 let addr = s.map(|s| s.address.to_string()).unwrap_or_default();
                 let name = s
                     .and_then(|s| s.info.as_ref())
-                    .map(|i| i.name.clone())
+                    .map(|i| plain_name(&i.name))
                     .unwrap_or_default();
                 tr!("Delete {address} {name}?", address = addr, name = name)
             }
@@ -8630,7 +8638,7 @@ impl RconCodmwApp {
         };
         let Some(s) = self.server(id) else { return };
         let info = s.info.as_ref();
-        let name = info.map(|i| i.name.clone()).unwrap_or_default();
+        let name = info.map(|i| plain_name(&i.name)).unwrap_or_default();
         let map = info.map(|i| i.map.clone()).unwrap_or_default();
         let players = s.players_text();
         let ping = s.ping.map(|p| format!("{p} ms")).unwrap_or_default();
@@ -9557,6 +9565,13 @@ fn q3_layout_job(text: &str, base: Color32, font: egui::FontId) -> egui::text::L
     }
     push_job_section(&mut job, &text[start..bytes.len()], color, &font);
     job
+}
+
+/// A server name without Quake 3 colour codes, for plain-text contexts
+/// (window title, dialogs, logs, voice URLs). Coloured widgets render the
+/// raw name with q3_layout_job instead.
+fn plain_name(name: &str) -> String {
+    crate::query::strip_q3_colors(name)
 }
 
 /// One list cell. Selected rows use the selection text color for everything.
