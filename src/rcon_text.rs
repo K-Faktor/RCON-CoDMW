@@ -344,7 +344,45 @@ pub fn parse_status_players(text: &str) -> Vec<StatusPlayer> {
             // The guid column is absent on CoD1/2 and the address can be hidden on the
             // server ("0", "-"): both are optional, only the numeric lastmsg is required.
             let t: Vec<&str> = trimmed.split_whitespace().collect();
-            if t.len() >= 5
+            // CoD4X replaces the guid column with playerid + steamid and appends a fixed
+            // `qport rate` tail; its ping can be "PRIM" and bots have the address "bot":
+            //   4 1575 41 2310346616858601912 76561198254322136 Pahan 0 1.2.3.4:1612 3032 100000
+            let codx = t.len() >= 10
+                && t[0].parse::<u32>().is_ok()
+                && t[1].parse::<i64>().is_ok()
+                && t[3].chars().all(|c| c.is_ascii_digit())
+                && t[4].chars().all(|c| c.is_ascii_digit())
+                && t[t.len() - 4].parse::<u32>().is_ok()
+                && t[t.len() - 2].parse::<u32>().is_ok()
+                && t[t.len() - 1].parse::<u32>().is_ok();
+            if codx {
+                let (ip, port) = t[t.len() - 3]
+                    .parse::<SocketAddr>()
+                    .map(|a| (Some(a.ip()), Some(a.port())))
+                    .unwrap_or((None, None));
+                // The global ID is the Steam ID when the player authenticated with Steam,
+                // otherwise the CoD4X player ID.
+                let id = if t[4] != "0" {
+                    t[4].to_string()
+                } else if t[3] != "0" {
+                    t[3].to_string()
+                } else {
+                    String::new()
+                };
+                out.push(StatusPlayer {
+                    userid: t[0].parse().unwrap_or_default(),
+                    name: t[5..t.len() - 4].join(" "),
+                    steam_id: id,
+                    connected: String::new(),
+                    ping: t[2].to_string(),
+                    loss: String::new(),
+                    state: String::new(),
+                    ip,
+                    port,
+                    slot: None,
+                    rate: t[t.len() - 1].to_string(),
+                });
+            } else if t.len() >= 5
                 && let (Ok(userid), Ok(_score), Ok(_ping)) = (
                     t[0].parse::<u32>(),
                     t[1].parse::<i64>(),
@@ -468,14 +506,30 @@ num score ping guid                             name            lastmsg address\
     }
 
     #[test]
-    fn codx_status_without_address_column() {
-        // CoD4X with the address column hidden ("0"): the player must still be picked up.
-        let text = "  1    10   45 a1b2c3d4e5f60718293a4b5c6d7e8f90 Player One            0\n";
+    fn codx_status_players() {
+        // Real CoD4X answer: num score ping playerid steamid name lastmsg address qport
+        // rate. The ping can be "PRIM"; bots carry no IDs and the address "bot".
+        let text = "hostname: test\n\
+num score ping playerid steamid name lastmsg address qport rate\n\
+--- ----- ---- ------- ------- ---- ------- ------- ----- -----\n\
+  4  1575   41 2310346616858601912 76561198254322136 Pahan 0 95.27.76.202:1612 3032 100000\n\
+  5     0 PRIM 2310346613659656103 0 0_OreshNiK 1750 176.114.185.168:1636 39961 100000\n\
+  2     0   26 0 0 RageKid 0 bot 51796 100000\n";
         let p = parse_status_players(text);
-        assert_eq!(p.len(), 1);
-        assert_eq!(p[0].name, "Player One");
-        assert_eq!(p[0].steam_id, "a1b2c3d4e5f60718293a4b5c6d7e8f90");
-        assert_eq!(p[0].ip, None);
+        assert_eq!(p.len(), 3);
+        assert_eq!(p[0].userid, 4);
+        assert_eq!(p[0].name, "Pahan");
+        assert_eq!(p[0].steam_id, "76561198254322136");
+        assert_eq!(p[0].ip, Some("95.27.76.202".parse().unwrap()));
+        assert_eq!(p[0].port, Some(1612));
+        assert_eq!(p[0].rate, "100000");
+        // Steam ID "0": the CoD4X player ID stands in as the global ID.
+        assert_eq!(p[1].ping, "PRIM");
+        assert_eq!(p[1].steam_id, "2310346613659656103");
+        // Bots have no IDs and no address.
+        assert_eq!(p[2].name, "RageKid");
+        assert_eq!(p[2].steam_id, "");
+        assert_eq!(p[2].ip, None);
     }
 
     #[test]
