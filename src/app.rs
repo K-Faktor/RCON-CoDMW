@@ -14472,17 +14472,18 @@ mod tests {
     fn q3_color_codes_become_colored_sections() {
         let font = egui::FontId::proportional(14.0);
         let base = Color32::from_rgb(200, 200, 200);
+        let text_of = |job: &egui::text::LayoutJob, i: usize| {
+            let r = &job.sections[i].byte_range;
+            job.text[r.start.index()..r.end.index()].to_string()
+        };
         let job = q3_layout_job("^1Red ^2Green^x plain ^7end", base, font.clone());
         // Three codes -> three coloured runs; ^x without a digit stays in the text.
         assert_eq!(job.sections.len(), 3);
-        assert_eq!(&job.text[job.sections[0].byte_range.clone()], "Red ");
+        assert_eq!(text_of(&job, 0), "Red ");
         assert_eq!(job.sections[0].format.color, q3_color(b'1'));
-        assert_eq!(
-            &job.text[job.sections[1].byte_range.clone()],
-            "Green^x plain "
-        );
+        assert_eq!(text_of(&job, 1), "Green^x plain ");
         assert_eq!(job.sections[1].format.color, q3_color(b'2'));
-        assert_eq!(&job.text[job.sections[2].byte_range.clone()], "end");
+        assert_eq!(text_of(&job, 2), "end");
         assert_eq!(job.sections[2].format.color, q3_color(b'7'));
         // A trailing code with nothing after it adds no empty section.
         let tail = q3_layout_job("plain ^3", base, font);
