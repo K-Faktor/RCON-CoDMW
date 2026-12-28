@@ -4485,7 +4485,7 @@ impl RconCodmwApp {
                         // ban.txt on the server and can only be managed there.
                         s.bans.clear();
                         s.ban_selected = None;
-                        s.append_console(&tr!(
+                        s.append_console(tr!(
                             "*** CoD servers have no ban list command (listid/listip do not exist); bans are kept in ban.txt on the server"
                         ));
                         return;
