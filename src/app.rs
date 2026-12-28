@@ -9571,7 +9571,7 @@ fn q3_layout_job(text: &str, base: Color32, font: egui::FontId) -> egui::text::L
 /// (window title, dialogs, logs, voice URLs). Coloured widgets render the
 /// raw name with q3_layout_job instead.
 fn plain_name(name: &str) -> String {
-    crate::query::strip_q3_colors(name)
+    rcon_codmw::query::strip_q3_colors(name)
 }
 
 /// One list cell. Selected rows use the selection text color for everything.

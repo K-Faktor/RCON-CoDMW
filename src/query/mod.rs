@@ -580,7 +580,7 @@ pub(crate) fn meta(rtt: Duration) -> QueryMeta {
 }
 
 /// Removes Quake 3 colour codes (`^1`, `^7`, `^X…` with six hex digits).
-pub(crate) fn strip_q3_colors(s: &str) -> String {
+pub fn strip_q3_colors(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars().peekable();
     while let Some(c) = chars.next() {
