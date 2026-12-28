@@ -109,6 +109,8 @@ pub enum RconTag {
     Maps,
     /// `listmaps` (map cycle), merged into the map list.
     MapCycle,
+    /// CoD: reading the `sv_mapRotation` cvar (entering a cvar prints its value).
+    MapRotation,
     /// `status` before "Kick all on map change".
     KickAllStatus,
     /// Periodic `status` for Steam IDs, IPs, ping and loss of the players.

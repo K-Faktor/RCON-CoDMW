@@ -3476,6 +3476,19 @@ impl RconCodmwApp {
                                     );
                                 }
                             }
+                            RconTag::MapRotation => {
+                                if !text.trim().is_empty() {
+                                    s.console_add(LineKind::Response, &text, false);
+                                }
+                                merge_maps(&mut s.maps, parse_map_rotation(&text));
+                                s.maps_loading = false;
+                                s.maps_status = if s.maps.is_empty() {
+                                    tr!("No maps in sv_mapRotation. Type the map name in Search and press Enter.")
+                                        .into()
+                                } else {
+                                    tr!("{count} maps from sv_mapRotation", count = s.maps.len())
+                                };
+                            }
                             RconTag::MapCycle => {
                                 if !text.trim().is_empty() {
                                     s.console_add(LineKind::Response, &text, false);
@@ -4528,18 +4541,14 @@ impl RconCodmwApp {
                     s.maps_status = tr!("Loading maps…").into();
                     if s.is_cod() {
                         // No `maps *` on CoD: the map rotation is the sv_mapRotation cvar.
-                        let rotation: Vec<String> = s
-                            .rule("sv_mapRotation")
-                            .map(parse_map_rotation)
-                            .unwrap_or_default();
-                        merge_maps(&mut s.maps, rotation);
-                        s.maps_loading = false;
-                        s.maps_status = if s.maps.is_empty() {
-                            tr!("No maps in sv_mapRotation. Type the map name in Search and press Enter.")
-                                .into()
-                        } else {
-                            tr!("{count} maps from sv_mapRotation", count = s.maps.len())
-                        };
+                        // It is not part of the getstatus infostring on CoD4X, so ask the
+                        // cvar itself (on the Quake engine entering a cvar prints its value).
+                        merge_maps(
+                            &mut s.maps,
+                            s.rule("sv_mapRotation").map(parse_map_rotation).unwrap_or_default(),
+                        );
+                        s.use_typed_rcon_password();
+                        s.rcon_send("sv_mapRotation", RconTag::MapRotation);
                         return;
                     }
                     s.use_typed_rcon_password();
@@ -7976,12 +7985,22 @@ impl RconCodmwApp {
                         .and_then(|m| shown.iter().position(|&i| s.maps[i] == *m))
                 };
                 // Enter in the search field picks the first hit, then the arrow keys and
-                // Enter work in the grid.
+                // Enter work in the grid. With an empty map list (CoD: no map list
+                // command) a directly typed map name is the candidate.
                 if search_enter && !shown.is_empty() {
                     if selected_pos(s).is_none() {
                         s.map_selected = Some(s.maps[shown[0]].clone());
                     }
                     set_active_list(&ctx, "maps");
+                } else if search_enter {
+                    let typed = s.map_search.trim();
+                    if !typed.is_empty()
+                        && typed
+                            .chars()
+                            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+                    {
+                        actions.push(Action::ChangeLevel(id, typed.to_string()));
+                    }
                 }
 
                 list_frame(ui, p, |ui| {
