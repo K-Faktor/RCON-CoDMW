@@ -224,8 +224,9 @@ pub struct StatusPlayer {
 
 /// Players from RCON `status`. Handles the Source formats
 /// `#  2 "Name" STEAM_1:0:1 01:00 30 0 active 1.2.3.4:27005`,
-/// `# 2 1 "Name" [U:1:2] 01:00 30 0 active 196608 1.2.3.4:27005` (CS:GO) and
-/// CS2's `  2   01:00  30  0  active 786432 1.2.3.4:27005 'Name'`.
+/// `# 2 1 "Name" [U:1:2] 01:00 30 0 active 196608 1.2.3.4:27005` (CS:GO),
+/// CS2's `  2   01:00  30  0  active 786432 1.2.3.4:27005 'Name'` and
+/// Call of Duty's `  1 10 45 a1b2…f90 Player One  12 1.2.3.4:28960` (guid on CoD2/4).
 pub fn parse_status_players(text: &str) -> Vec<StatusPlayer> {
     let parse_ip = |t: &str| -> Option<IpAddr> {
         t.parse::<SocketAddr>()
@@ -336,6 +337,39 @@ pub fn parse_status_players(text: &str) -> Vec<StatusPlayer> {
                 slot: Some(userid),
                 rate: t.get(5).map(|r| r.to_string()).unwrap_or_default(),
             });
+        } else {
+            // Call of Duty (`status` on the Quake 3 engine):
+            // `  1    10   45 a1b2…f90 Player One          12 195.2.81.134:28960`
+            // num score ping guid(32 hex on CoD2/4) name… lastmsg address(ip:port).
+            // CoD1/CoD2 have no guid column: the name then starts right after the ping.
+            let t: Vec<&str> = trimmed.split_whitespace().collect();
+            if t.len() >= 6
+                && let (Ok(userid), Ok(_score), Ok(_ping)) =
+                    (t[0].parse::<u32>(), t[1].parse::<i64>(), t[2].parse::<u32>())
+                && let Some(addr) = t.last().and_then(|a| a.parse::<SocketAddr>().ok())
+                && t[t.len() - 2].parse::<u32>().is_ok()
+            {
+                let (guid, name_start) = if t[3].len() == 32
+                    && t[3].chars().all(|c| c.is_ascii_hexdigit())
+                {
+                    (t[3], 4)
+                } else {
+                    ("", 3)
+                };
+                out.push(StatusPlayer {
+                    userid,
+                    name: t[name_start..t.len() - 2].join(" "),
+                    steam_id: guid.to_string(),
+                    connected: String::new(),
+                    ping: t[2].to_string(),
+                    loss: String::new(),
+                    state: String::new(),
+                    ip: Some(addr.ip()),
+                    port: Some(addr.port()),
+                    slot: None,
+                    rate: String::new(),
+                });
+            }
         }
     }
     out
@@ -394,5 +428,35 @@ mod tests {
         assert_eq!(p[0].duration, 323.0);
         assert_eq!(p[1].duration, 3601.0);
         assert_eq!(parse_connected("BOT"), 0.0);
+    }
+
+    #[test]
+    fn cod4_players_from_status() {
+        // CoD4: num score ping guid name lastmsg address.
+        let text = "map: mp_crash\n\
+num score ping guid                             name            lastmsg address\n\
+--- ----- ---- -------------------------------- --------------- ------- -------\n\
+  1    10   45 a1b2c3d4e5f60718293a4b5c6d7e8f90 Player One            12 195.2.81.134:28960\n\
+  2     0   33 0123456789ABCDEF0123456789ABCDEF Bob                  0 10.0.0.2:28960\n";
+        let p = parse_status_players(text);
+        assert_eq!(p.len(), 2);
+        assert_eq!(p[0].userid, 1);
+        assert_eq!(p[0].name, "Player One");
+        assert_eq!(p[0].steam_id, "a1b2c3d4e5f60718293a4b5c6d7e8f90");
+        assert_eq!(p[0].ping, "45");
+        assert_eq!(p[0].ip, Some("195.2.81.134".parse().unwrap()));
+        assert_eq!(p[0].port, Some(28960));
+        assert_eq!(p[1].name, "Bob");
+        assert_eq!(p[1].steam_id, "0123456789ABCDEF0123456789ABCDEF");
+    }
+
+    #[test]
+    fn cod_status_without_guid_column() {
+        // CoD1/CoD2: no guid column, the name follows the ping directly.
+        let p = parse_status_players("  1    10   45 Player One           12 195.2.81.134:28960\n");
+        assert_eq!(p.len(), 1);
+        assert_eq!(p[0].name, "Player One");
+        assert_eq!(p[0].steam_id, "");
+        assert_eq!(p[0].ip, Some("195.2.81.134".parse().unwrap()));
     }
 }
