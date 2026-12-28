@@ -13462,11 +13462,15 @@ fn parse_map_rotation(rotation: &str) -> Vec<String> {
     let mut maps = Vec::new();
     let mut words = rotation.split_whitespace();
     while let Some(w) = words.next() {
+        // The server answers a cvar read quoted ("… map mp_last"), so the last name can
+        // carry a quote (or a token can glue to one, like `is:"gametype`).
         if w.eq_ignore_ascii_case("map")
             && let Some(m) = words.next()
-            && !maps.iter().any(|x| x == m)
         {
-            maps.push(m.to_string());
+            let m = m.trim_matches(|c| c == '"' || c == '\'');
+            if !m.is_empty() && !maps.iter().any(|x| x == m) {
+                maps.push(m.to_string());
+            }
         }
     }
     maps
@@ -13965,6 +13969,11 @@ mod tests {
         // Repeated maps appear once, order is kept, other tokens are skipped.
         assert_eq!(
             parse_map_rotation("map mp_a gametype war map mp_b map mp_a"),
+            vec!["mp_a".to_string(), "mp_b".to_string()]
+        );
+        // The server answers a cvar read quoted: no quote may survive in the names.
+        assert_eq!(
+            parse_map_rotation('"sv_mapRotation" is:"gametype dm map mp_a map mp_b"'),
             vec!["mp_a".to_string(), "mp_b".to_string()]
         );
         assert!(parse_map_rotation("").is_empty());
