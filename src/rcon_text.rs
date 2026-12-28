@@ -338,19 +338,18 @@ pub fn parse_status_players(text: &str) -> Vec<StatusPlayer> {
                 rate: t.get(5).map(|r| r.to_string()).unwrap_or_default(),
             });
         } else {
-            // Call of Duty (`status` on the Quake 3 engine):
+            // Call of Duty (`status` on the Quake 3 engine; stock CoD4 and CoD4X):
             // `  1    10   45 a1b2…f90 Player One          12 195.2.81.134:28960`
-            // num score ping guid(32 hex on CoD2/4) name… lastmsg address(ip:port).
-            // CoD1/CoD2 have no guid column: the name then starts right after the ping.
+            // num score ping guid(32 hex on CoD2/4) name… lastmsg [address]
+            // The guid column is absent on CoD1/2 and the address can be hidden on the
+            // server ("0", "-"): both are optional, only the numeric lastmsg is required.
             let t: Vec<&str> = trimmed.split_whitespace().collect();
-            if t.len() >= 6
+            if t.len() >= 5
                 && let (Ok(userid), Ok(_score), Ok(_ping)) = (
                     t[0].parse::<u32>(),
                     t[1].parse::<i64>(),
                     t[2].parse::<u32>(),
                 )
-                && let Some(addr) = t.last().and_then(|a| a.parse::<SocketAddr>().ok())
-                && t[t.len() - 2].parse::<u32>().is_ok()
             {
                 let (guid, name_start) =
                     if t[3].len() == 32 && t[3].chars().all(|c| c.is_ascii_hexdigit()) {
@@ -358,19 +357,35 @@ pub fn parse_status_players(text: &str) -> Vec<StatusPlayer> {
                     } else {
                         ("", 3)
                     };
-                out.push(StatusPlayer {
-                    userid,
-                    name: t[name_start..t.len() - 2].join(" "),
-                    steam_id: guid.to_string(),
-                    connected: String::new(),
-                    ping: t[2].to_string(),
-                    loss: String::new(),
-                    state: String::new(),
-                    ip: Some(addr.ip()),
-                    port: Some(addr.port()),
-                    slot: None,
-                    rate: String::new(),
-                });
+                // Optional trailing address (ip:port).
+                let (mut ip, mut port, mut end) = (None, None, t.len());
+                if let Some(a) = t.last().and_then(|a| a.parse::<SocketAddr>().ok()) {
+                    ip = Some(a.ip());
+                    port = Some(a.port());
+                    end -= 1;
+                }
+                // A hidden address before the lastmsg ("0", "-") or an extra column:
+                // anything address-like right before the lastmsg is not part of the name.
+                while end > name_start + 1
+                    && (t[end - 1].contains(':') || t[end - 1].parse::<IpAddr>().is_ok())
+                {
+                    end -= 1;
+                }
+                if end > name_start && t[end - 1].parse::<u32>().is_ok() {
+                    out.push(StatusPlayer {
+                        userid,
+                        name: t[name_start..end - 1].join(" "),
+                        steam_id: guid.to_string(),
+                        connected: String::new(),
+                        ping: t[2].to_string(),
+                        loss: String::new(),
+                        state: String::new(),
+                        ip,
+                        port,
+                        slot: None,
+                        rate: String::new(),
+                    });
+                }
             }
         }
     }
@@ -450,6 +465,17 @@ num score ping guid                             name            lastmsg address\
         assert_eq!(p[0].port, Some(28960));
         assert_eq!(p[1].name, "Bob");
         assert_eq!(p[1].steam_id, "0123456789ABCDEF0123456789ABCDEF");
+    }
+
+    #[test]
+    fn codx_status_without_address_column() {
+        // CoD4X with the address column hidden ("0"): the player must still be picked up.
+        let text = "  1    10   45 a1b2c3d4e5f60718293a4b5c6d7e8f90 Player One            0\n";
+        let p = parse_status_players(text);
+        assert_eq!(p.len(), 1);
+        assert_eq!(p[0].name, "Player One");
+        assert_eq!(p[0].steam_id, "a1b2c3d4e5f60718293a4b5c6d7e8f90");
+        assert_eq!(p[0].ip, None);
     }
 
     #[test]
