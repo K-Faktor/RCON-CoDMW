@@ -1,0 +1,655 @@
+# История изменений
+
+## RCON CoDMW 1.0.6
+
+- Новое название и значок CoDMW, версия пакета `1.0.6`.
+- Русский язык и тёмная тема по умолчанию.
+- Исправлено отображение встроенного списка `Custom server list` без изменения конфигурации.
+- Переведена строка авторских прав; сохранено упоминание участников openHLSW.
+- Добавлены отдельные ссылки на https://codmw.ru и GitHub.
+- Проверка обновлений различает 404, ограничение API, некорректный ответ и сетевые ошибки.
+- Автообновление различает MSI, EXE-установщик и portable ZIP и проверяет SHA-256.
+- Добавлены русские MSI (WiX) и EXE (NSIS) установщики, portable ZIP и workflow GitHub Actions.
+- Окно «О программе» и установщики оформлены в тёмно-золотой стилистике CoDMW.
+- Сохранена совместимость импорта JSON-экспортов openHLSW.
+
+## История upstream openHLSW
+
+Ниже сохранена исходная история openHLSW. Эти записи относятся к upstream-проекту,
+а не к ранее выпущенным версиям RCON CoDMW.
+
+#### [0.14.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.13.1...v0.14.0) (2026-12-24)
+
+#### Features
+
+* replace the old game icons with the official icons ([a9cc43d](https://github.com/DennisPohlmann/openHLSW/commit/a9cc43d65f8168c11a2cbb9bfcb3821d29d4ddff))
+* show an icon for every game and list the license of each icon and library ([ad7e9d0](https://github.com/DennisPohlmann/openHLSW/commit/ad7e9d082bccf455e3f9382ac1b4e527fa318eb5))
+
+#### Bug Fixes
+
+* bring back the old Battlefield 3 icon, the Steam one shows only a cropped skyline ([1132a4b](https://github.com/DennisPohlmann/openHLSW/commit/1132a4bdb66bb4d5fdac9d1aa0f46353908fa6c0))
+* check every server on its own so offline servers do not hold up the others ([1a1aa63](https://github.com/DennisPohlmann/openHLSW/commit/1a1aa630e73b5f2f7fdabc3472e17445812030ac))
+* **security:** start route.exe on Windows by its full System32 path ([9044bba](https://github.com/DennisPohlmann/openHLSW/commit/9044bba77a6ea88e11292af6308a9fca502dfdbe))
+
+### [0.13.1](https://github.com/DennisPohlmann/openHLSW/compare/v0.13.0...v0.13.1) (2026-12-12)
+
+#### Bug Fixes
+
+* open the main window once at the start instead of showing, hiding and showing it again ([d0f4756](https://github.com/DennisPohlmann/openHLSW/commit/d0f4756a06080f53af1e45e7ba66a9e7af8bd899))
+* **packaging:** give the riscv64 .rpm the RPM arch riscv64 ([56ac9e8](https://github.com/DennisPohlmann/openHLSW/commit/56ac9e8ca88ffbcc0b161cf2694c8ce4f84b0616))
+* **security:** bound the player count of a Frostbite listPlayers answer ([32ebec2](https://github.com/DennisPohlmann/openHLSW/commit/32ebec2e734d8a51084b0c8578e18c3a2941ab28))
+* **security:** check imported params for <RCONPASSWORD> without quotes ([4355e3e](https://github.com/DennisPohlmann/openHLSW/commit/4355e3e31b50fb093a9a02d287e04a84114f0d90))
+* **security:** find the default gateway on Windows, macOS and FreeBSD ([fdd304e](https://github.com/DennisPohlmann/openHLSW/commit/fdd304ea78337a737dc7ac18b504f667ae30aedb))
+* **security:** replace Connect placeholders in one pass ([1561faa](https://github.com/DennisPohlmann/openHLSW/commit/1561faa9a13bd3eb961349422027fb8e278d0847))
+* **security:** take only the default gateway as the UPnP router ([50a7a3a](https://github.com/DennisPohlmann/openHLSW/commit/50a7a3a67aec24b1dac50e051454e299b2f3fda3))
+* stop the error sound on every key press on Windows ([caa46e3](https://github.com/DennisPohlmann/openHLSW/commit/caa46e38ba5c2b9877bc2c641f004a95b169836f))
+* **ui:** draw characters the fonts lack with an installed font that has them ([202ac57](https://github.com/DennisPohlmann/openHLSW/commit/202ac5796b243e4fc02dbbbd891234b3b1ab5c77))
+
+### [0.13.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.12.1...v0.13.0) (2026-12-08)
+
+#### Features
+
+* RCON for Enemy Territory, ET: Legacy and other Quake engine games ([2dfba10](https://github.com/DennisPohlmann/openHLSW/commit/2dfba10f48e49f83b268951bdd87494fcb0385f7)), closes [#12](https://github.com/DennisPohlmann/openHLSW/issues/12)
+
+#### Bug Fixes
+
+* build the wrong RCON test password at run time ([a7be540](https://github.com/DennisPohlmann/openHLSW/commit/a7be5407a59a159e6fc5c3bb9f20eb50f8b010c7)), references [#7](https://github.com/DennisPohlmann/openHLSW/issues/7)
+* **dialogs:** keep dialogs in front of the main window while they are open ([0fbc71a](https://github.com/DennisPohlmann/openHLSW/commit/0fbc71a61b2cb3331d8d00555c91c5a35926b10a))
+* show own rcon say messages on HLDS once in the chat ([fe40131](https://github.com/DennisPohlmann/openHLSW/commit/fe40131daced6d5585c2ed2cab58392f4b355890))
+* show the ban list of current HLDS builds, which list bans without an index ([b882375](https://github.com/DennisPohlmann/openHLSW/commit/b882375d3364f74da67cee5e2e4dc5abc97b508b))
+
+### [0.12.1](https://github.com/DennisPohlmann/openHLSW/compare/v0.12.0...v0.12.1) (2026-12-07)
+
+#### Bug Fixes
+
+* **packaging:** limit the APT source to the architectures the repository has ([92d1a37](https://github.com/DennisPohlmann/openHLSW/commit/92d1a37d43a933099e2fe006501d88fb07b3d354))
+* **rcon:** look at each byte of a GoldSrc answer only once when searching the end marker ([9c74f9d](https://github.com/DennisPohlmann/openHLSW/commit/9c74f9d59646924c0c7d794f0bf4ee426e4adfa7))
+
+### [0.12.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.11.0...v0.12.0) (2026-12-07)
+
+#### Features
+
+* download the fitting package of a new release with Download now ([439b9c4](https://github.com/DennisPohlmann/openHLSW/commit/439b9c4b14f03b15eb71efbf3ddb5982a1379042))
+* show the players of Counter-Strike 2 from RCON status ([a7333e3](https://github.com/DennisPohlmann/openHLSW/commit/a7333e3b06ee9b6288b0e39ac1d009b0245d2f1d))
+* signed APT and DNF package repositories on GitHub Pages ([39fac9b](https://github.com/DennisPohlmann/openHLSW/commit/39fac9b16eadc5769d8108470135214085328325))
+
+#### Bug Fixes
+
+* **dialogs:** show the buttons of message boxes when the window manager eats the title bar ([040458e](https://github.com/DennisPohlmann/openHLSW/commit/040458ea00e32a8d02833ae675409f9c25d9fa4f))
+* **rcon:** list every map of Source servers in Change Level ([1729f46](https://github.com/DennisPohlmann/openHLSW/commit/1729f4683da562a7c756d2d41c007e3343bac45e))
+* **update:** use as_chunks for the SHA-256 block ([310bbee](https://github.com/DennisPohlmann/openHLSW/commit/310bbee743737b518a004cee5d72f80fce280cba))
+
+### [0.11.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.10.1...v0.11.0) (2026-12-07)
+
+#### Features
+
+* change the level with amx_map or sm_map when the server has them ([1838dd9](https://github.com/DennisPohlmann/openHLSW/commit/1838dd9c45f90d260fcd3b45b67446442bd0b62d)), closes [#10](https://github.com/DennisPohlmann/openHLSW/issues/10)
+
+#### Bug Fixes
+
+* **deps:** bump jiff from 1.0.3 to 1.1.0 in the crates group ([#11](https://github.com/DennisPohlmann/openHLSW/issues/11)) ([25cc4d3](https://github.com/DennisPohlmann/openHLSW/commit/25cc4d34e442f406145464b1695cea69280045bb))
+* **deps:** bump skrifa from 0.44.0 to 0.50.0 ([#8](https://github.com/DennisPohlmann/openHLSW/issues/8)) ([14512a4](https://github.com/DennisPohlmann/openHLSW/commit/14512a485e213110f7373b186fda720066ad9791))
+* **deps:** bump vello_cpu from 0.2.0 to 0.4.0 (closes [#9](https://github.com/DennisPohlmann/openHLSW/issues/9)) ([da32f8f](https://github.com/DennisPohlmann/openHLSW/commit/da32f8f9c93f4f57b73102f6ab91725ac4f3fba2))
+* **deps:** update yanked pin-project-lite to 0.2.19 ([eaef811](https://github.com/DennisPohlmann/openHLSW/commit/eaef811ff6d3d6407cfdde3d6b7165bc485aa1f5))
+* let the About banner fill the window width so no dark strip shows right of it ([2faf3fb](https://github.com/DennisPohlmann/openHLSW/commit/2faf3fbbbff9931ccb4dace56e23c3d18061ab25))
+* list FreeType on the license page ([6ac5672](https://github.com/DennisPohlmann/openHLSW/commit/6ac56722408fed2c74b9e3f6043d80a899007c15))
+* **rcon:** wait for the whole answer of slow Half-Life 1 commands ([f027896](https://github.com/DennisPohlmann/openHLSW/commit/f027896826d6adccab19ab868967844cee6de0f2)), closes [#10](https://github.com/DennisPohlmann/openHLSW/issues/10)
+
+### [0.10.1](https://github.com/DennisPohlmann/openHLSW/compare/v0.10.0...v0.10.1) (2026-11-29)
+
+#### Bug Fixes
+
+* **ci:** install a native C compiler in the riscv64 build image ([a95ecd6](https://github.com/DennisPohlmann/openHLSW/commit/a95ecd665f626e0ff9ab5d0f852b19bcd188481b))
+* **deps:** draw the Wayland title bar with crossfont instead of ab_glyph ([582e221](https://github.com/DennisPohlmann/openHLSW/commit/582e221c6cd5671860c0cea52520cb0231886080))
+* **deps:** replace the unmaintained chrono and ab_glyph, update url ([cb75d87](https://github.com/DennisPohlmann/openHLSW/commit/cb75d87f269506deceb4e0d6faf53f202df035ae))
+* list maps with an upper-case .BSP extension in Change Level ([410b41e](https://github.com/DennisPohlmann/openHLSW/commit/410b41eead38cf80d2ccc0500d1d175ef94bedde))
+
+### [0.10.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.9.0...v0.10.0) (2026-11-15)
+
+#### Features
+
+* built-in MCP server for AI clients, off by default ([dd7c01c](https://github.com/DennisPohlmann/openHLSW/commit/dd7c01ce3c4dcca3d4f4c7c8adfef3249c7d229a))
+* select players by dragging a rectangle with the mouse ([7783620](https://github.com/DennisPohlmann/openHLSW/commit/77836207defcfdec0cf3374ecc9ea1e2c271c2d1))
+* wizard for adding a new server with all its settings ([2163b8e](https://github.com/DennisPohlmann/openHLSW/commit/2163b8ecedb7281faa4d2fda32639eb6e4c53982))
+
+#### Bug Fixes
+
+* show the RCON options in the console window when not connected ([c4f83d0](https://github.com/DennisPohlmann/openHLSW/commit/c4f83d03655e2fc26a91150dc478a4921147657f))
+
+### [0.9.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.8.1...v0.9.0) (2026-11-12)
+
+#### Features
+
+* explain ports, query ports, RCON and server log for every game ([4dc7c78](https://github.com/DennisPohlmann/openHLSW/commit/4dc7c78508392564243178c62d2eac960b8af89f))
+* **tui:** receive the server log with Get Log ([78001a1](https://github.com/DennisPohlmann/openHLSW/commit/78001a1202a4cd3bc822e190f7889e8ce79877db))
+
+#### Bug Fixes
+
+* reliable column sorting in server, player and rules lists ([9e9e879](https://github.com/DennisPohlmann/openHLSW/commit/9e9e879664b82d1622d6eb8f0283e6bd461745e8))
+* **tui:** keep every panel current whichever has the focus ([15d76aa](https://github.com/DennisPohlmann/openHLSW/commit/15d76aa93f4fffcfa5d468c923a46a5e7c77a278))
+
+### [0.8.1](https://github.com/DennisPohlmann/openHLSW/compare/v0.8.0...v0.8.1) (2026-11-08)
+
+#### Bug Fixes
+
+* answer "Check for updates..." in the About window ([9c12422](https://github.com/DennisPohlmann/openHLSW/commit/9c12422fd3f4d8f6da338c65648e264d038962b5))
+* load the server list and its flags faster, line up the stars ([3c733da](https://github.com/DennisPohlmann/openHLSW/commit/3c733da1fce73dddb2105580d7ea55de73ef9fce))
+* show the RCON answers of Counter-Strike 2 in the console ([17e88b0](https://github.com/DennisPohlmann/openHLSW/commit/17e88b0f78d6122343b7a3347d64857669c4774d))
+
+### [0.8.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.7.1...v0.8.0) (2026-11-04)
+
+#### Features
+
+* add openhlsw-tui, openHLSW in the terminal ([025c7c8](https://github.com/DennisPohlmann/openHLSW/commit/025c7c82ccd0aa11b249a402ba7bf4710c9a8936))
+* add the openhlsw-headless package for Linux without a GUI ([8e1ce49](https://github.com/DennisPohlmann/openHLSW/commit/8e1ce496d1973ebc412b32130586e258bac49ed3))
+* receive the server log of Counter-Strike 2 over HTTP ([abf063a](https://github.com/DennisPohlmann/openHLSW/commit/abf063a83d1e0c17ecfa7c93e09ac786f41672c5))
+
+#### Bug Fixes
+
+* bound what untrusted servers can send and keep RCON passwords private ([94c0055](https://github.com/DennisPohlmann/openHLSW/commit/94c00556961ca8c3ee29ad8fe69a0b29b9581d4c))
+* never run a shell for connect apps and do not crash on a short CS2 status line ([78d8c7c](https://github.com/DennisPohlmann/openHLSW/commit/78d8c7ca14218849b95f1e6bb51a55a1038c75a9))
+* **security:** filter server text in the openhlsw-cli output ([2313b75](https://github.com/DennisPohlmann/openHLSW/commit/2313b759d6e42a64d34168ccec1a515bb480dfcd))
+* **tui:** refresh every server and switch tabs with shift+arrows ([721e37f](https://github.com/DennisPohlmann/openHLSW/commit/721e37fe130c4a523a43c9f38d46e69b9bb83eb7))
+
+### [0.7.1](https://github.com/DennisPohlmann/openHLSW/compare/v0.7.0...v0.7.1) (2026-11-01)
+
+#### Bug Fixes
+
+* build the Windows and macOS packages again ([94612f6](https://github.com/DennisPohlmann/openHLSW/commit/94612f67b79996c98ab26e178395fa691f7bba28))
+
+### [0.7.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.6.0...v0.7.0) (2026-11-01)
+
+#### Features
+
+* add "Check for updates..." to the ? menu ([a2419b8](https://github.com/DennisPohlmann/openHLSW/commit/a2419b8d106fbfb2c26b9dee46cf163a8556385d))
+
+#### Bug Fixes
+
+* keep the console and chat input rows inside the window ([ce60129](https://github.com/DennisPohlmann/openHLSW/commit/ce60129d1816698f5959f68cda6b49736e4ef225))
+* open the program from the Start menu shortcut after an MSI install ([15ed1a7](https://github.com/DennisPohlmann/openHLSW/commit/15ed1a792bafc5ad199e510515974c8668c90e27))
+* reopen the main window where it was closed and save the layout sooner ([4f688a8](https://github.com/DennisPohlmann/openHLSW/commit/4f688a863333f44189d7f88b34565e294efe0adf))
+* show the maps of change level side by side with a search ([ebada37](https://github.com/DennisPohlmann/openHLSW/commit/ebada371752a7c02c43ea2a865a3e846c26f3ffb))
+* slow down instead of failing when servers answer with ICMP errors ([4bbbfec](https://github.com/DennisPohlmann/openHLSW/commit/4bbbfecec67fe44894bb8b25190bbc160c7d6eb4))
+
+### [0.6.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.5.3...v0.6.0) (2026-11-01)
+
+#### Features
+
+* check for a new release on startup ([99b06e7](https://github.com/DennisPohlmann/openHLSW/commit/99b06e76bd04a500082ed6e2514031790ee6c8a1))
+* show HLSW's server info rows after the rules ([ceafd49](https://github.com/DennisPohlmann/openHLSW/commit/ceafd49c40c87c6d9c1dffb64e7922d7ec426125))
+
+#### Bug Fixes
+
+* fit or reset one or all columns from the header menu ([edabe93](https://github.com/DennisPohlmann/openHLSW/commit/edabe93f659e2677a2be2e6fec49b756f57f3c48))
+* restore the main window to a usable size and keep its layout ([c661e89](https://github.com/DennisPohlmann/openHLSW/commit/c661e8958c7ba1e3116e9c26d688d610c7a8ba2b))
+
+### [0.5.3](https://github.com/DennisPohlmann/openHLSW/compare/v0.5.2...v0.5.3) (2026-10-30)
+
+#### Bug Fixes
+
+* give the chat the useful console switches ([f4af4aa](https://github.com/DennisPohlmann/openHLSW/commit/f4af4aa3a73fec41e95142a0e79682fcced7ce15))
+* keep marked text when right-clicking a text field ([9050e8a](https://github.com/DennisPohlmann/openHLSW/commit/9050e8aceac5cd6760e88ff5f0812d092f17987c))
+* make "Reset column width" work in every list ([fdeb44c](https://github.com/DennisPohlmann/openHLSW/commit/fdeb44cb8b649689e0ef3e507070a228eda3966e))
+
+### [0.5.2](https://github.com/DennisPohlmann/openHLSW/compare/v0.5.1...v0.5.2) (2026-10-29)
+
+#### Bug Fixes
+
+* keep scroll bars thin and off the text ([b4099c2](https://github.com/DennisPohlmann/openHLSW/commit/b4099c284be68b2de83709e0f4ebd943fcb5017f))
+
+### [0.5.1](https://github.com/DennisPohlmann/openHLSW/compare/v0.5.0...v0.5.1) (2026-10-29)
+
+#### Bug Fixes
+
+* improve layout and design ([8567c45](https://github.com/DennisPohlmann/openHLSW/commit/8567c45c7bfee9d69b2405328a2fe1287d3e00ff))
+
+### [0.5.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.4.0...v0.5.0) (2026-10-29)
+
+#### Features
+
+* export and import server lists with a field wizard ([6e0d38f](https://github.com/DennisPohlmann/openHLSW/commit/6e0d38f1f29e9b53e125985ad241e9470df7db36))
+* open the console and chat in a big window of their own ([950912a](https://github.com/DennisPohlmann/openHLSW/commit/950912a16921a59e11622d93898c5ec45b77e4c1))
+* put the server list and the address bar in one row ([1a9a433](https://github.com/DennisPohlmann/openHLSW/commit/1a9a43340681897e1b3d935f5d96b7ec9247ce4a))
+* tell when the server log does not arrive and which firewall blocks it ([fbf6b88](https://github.com/DennisPohlmann/openHLSW/commit/fbf6b8898557dfea9da2895d5c7de5d3df2bc0b9))
+
+#### Bug Fixes
+
+* allow font sizes 10 and 11, default 12 ([b221ae6](https://github.com/DennisPohlmann/openHLSW/commit/b221ae6c21a14d28087f489544fd1fb56e30bb1e))
+* **console:** keep the command history across restarts ([d82fdcd](https://github.com/DennisPohlmann/openHLSW/commit/d82fdcda91fe5550be90ceff78d88b809aaa2a05))
+* **console:** put the cursor at the end of a recalled command ([c0452ef](https://github.com/DennisPohlmann/openHLSW/commit/c0452efe961adb3c26ec3b4dfb6fbfabb794a993))
+* drop the log time stamp in RCON answers too ([878253d](https://github.com/DennisPohlmann/openHLSW/commit/878253d886fa199336eb7948c4e98321a311b2ff))
+* highlight dropdown and menu rows across the full width ([f3a463d](https://github.com/DennisPohlmann/openHLSW/commit/f3a463d810209a0b52390145e92adf3a45704122))
+* keep the address field empty instead of showing the selected server ([63a5b37](https://github.com/DennisPohlmann/openHLSW/commit/63a5b379e99a06f9c10c35269b23ec7ae6f24ae3))
+* keep the console at the end with auto scroll on ([17e8215](https://github.com/DennisPohlmann/openHLSW/commit/17e82153b7a598929e017805018e96cb741e65dd))
+* keep the RCON settings per server and poll status less often ([6414588](https://github.com/DennisPohlmann/openHLSW/commit/64145884a41157039c9613bf46ffad6f53c5ffbc))
+* keep the status bar to one line ([536d1bc](https://github.com/DennisPohlmann/openHLSW/commit/536d1bc6b10e4de0b9df5944f2cbc397f088b81c))
+* **linux:** show title and version in the Wayland title bar ([5e23882](https://github.com/DennisPohlmann/openHLSW/commit/5e238822b7846e6c5e99e9ee90f3a4e2b14dcc77))
+* receive server logs on a random UDP port unless a fixed one is set ([0ed86e6](https://github.com/DennisPohlmann/openHLSW/commit/0ed86e6977be88ad1a36e1ef28ca2b994d561af7))
+* reset the game choice to auto detect after adding or removing a server ([fafd7da](https://github.com/DennisPohlmann/openHLSW/commit/fafd7daac27d29259fd3a6160bb6c48629f6be6d))
+* send the automatic status only once after logging in ([6869cc4](https://github.com/DennisPohlmann/openHLSW/commit/6869cc462d6f354617274e1f5527ed172755c3fb))
+* show the automatic status in the console by default ([f92f3fd](https://github.com/DennisPohlmann/openHLSW/commit/f92f3fdfec2f39bb6872dffa09d8f01967601471))
+* show the date and time of server log lines only once ([4189beb](https://github.com/DennisPohlmann/openHLSW/commit/4189beb71facce507343c3bdf8773bfe0d85a064))
+* translate the server list import and export wizard ([bc32549](https://github.com/DennisPohlmann/openHLSW/commit/bc3254938b6120226797815b1aefb8562994e9a4))
+* turn on hide and auto update status for new servers ([73e2306](https://github.com/DennisPohlmann/openHLSW/commit/73e2306a87f2fa887fdfcf7b928efdf3e6366697))
+* **upnp:** explain how to allow port forwarding when the router refuses it ([a2f6a89](https://github.com/DennisPohlmann/openHLSW/commit/a2f6a899db378df9fb5094f295ca0782cbe09340))
+* **upnp:** find the router when a host firewall drops the search answers ([c0f1a8b](https://github.com/DennisPohlmann/openHLSW/commit/c0f1a8bcd757b0ed78b4dfedb76a78f62ed7b3f4))
+* **upnp:** retry the forwarding on Get Log and prefer WANIPConnection:1 ([9cfe9ff](https://github.com/DennisPohlmann/openHLSW/commit/9cfe9ff0db796cd895490b3605f1c2a7903e206d))
+
+### [0.4.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.3.0...v0.4.0) (2026-10-29)
+
+#### Features
+
+* copy server details with a right-click ([70ec229](https://github.com/DennisPohlmann/openHLSW/commit/70ec2293dfb28ee27bb6f2cb1e32e1b6059a231a))
+
+### [0.3.0](https://github.com/DennisPohlmann/openHLSW/compare/v0.2.1...v0.3.0) (2026-10-29)
+
+#### Features
+
+* forward the log port in the router with UPnP ([b5abd19](https://github.com/DennisPohlmann/openHLSW/commit/b5abd194f0a2d03b275086db223d689401aa7632))
+
+### [0.2.1](https://github.com/DennisPohlmann/openHLSW/compare/v0.2.0...v0.2.1) (2026-10-25)
+
+#### Bug Fixes
+
+* **deps:** bump dns-lookup from 2.1.1 to 4.0.2 ([6d5f196](https://github.com/DennisPohlmann/openHLSW/commit/6d5f1967322680ae616efd40fff8fdf5d6e9a90f))
+* **deps:** bump dns-lookup from 2.1.1 to 4.0.2 ([60bae01](https://github.com/DennisPohlmann/openHLSW/commit/60bae01776f7cdf61fd1f8385090470a5b09c6a9))
+
+### [v0.2.0] - 2026-10-21
+
+### Added
+- **Toolbar with icons like HLSW**: Connect | Rcon section, Server list, Rules (pressed while
+  shown) | Delete | Refresh, refresh interval, Update | Server List Properties, Server
+  Properties | About. Refresh switches the automatic refresh on and off, Update refreshes all
+  servers once while it is off. The icons are drawn for openHLSW (`assets/icon-sources/toolbar/`).
+- **"?" menu and About openHLSW window** like HLSW's (banner, version, license, homepage).
+- **ClearType-like text** on Windows, Linux and macOS: glyphs use the red, green and blue
+  stripes of every screen pixel, which makes small text much sharper. Settings → Misc →
+  Text smoothing: Automatic (on for normal screens, off from 150 % / Retina), ClearType
+  (RGB / BGR) or Grayscale. Needs OpenGL 3.3; older drivers keep gray text. Two of egui's
+  crates are included in a modified form for this (`vendor/`, see `vendor/README.md`).
+- **Fonts**: every font installed on the computer can be chosen, each shown in its own look in
+  the list; **text size** 12, 13, 14, 15 or 16 px.
+- **Type to find in dropdowns**: typing in an open list jumps to the matching entry ("de" →
+  Deutsch), Enter picks it – in the settings and in the main window.
+- **Player name** in the toolbar like HLSW: a dropdown of the names used before and a delete
+  button.
+- **Multi Kick, Multi Ban ID, Multi Ban ID Kick, Multi Ban IP …** in the players' right-click
+  menu when several players are marked.
+- Windows installer: pictures in the style of the About banner on all pages of the setup wizard.
+- **All games of the game list are supported**, plus the games of GameQ's list (about 180
+  games). New queries: GameSpy 1, Unreal 2, Quake 1 / 2 / 3, Medal of Honor, Doom 3,
+  All-Seeing Eye, Frostbite (Battlefield Bad Company 2, 3, 4, Hardline), TeamSpeak 2 / 3,
+  Ventrilo, Mumble, Tribes 2, Savage, Frontlines, SA-MP, Teeworlds, OpenTTD, Minecraft
+  (Java and Bedrock), FiveM / RedM, Counter-Strike 2D, Tibia, StarMade, Lost Heaven and Mafia 2
+  Multiplayer, Terraria (TShock), Eco and Stationeers (HTTP). Valve games with their own query
+  port (ARK, Squad, Rust, Valheim, …) get it filled in. The usual port of the chosen game is used
+  when the address has none. Shockvoice has no documented query: only whether the server can be
+  reached is shown.
+- **Auto detect finds GameSpy 1 and GameSpy 2 servers** as well as Valve servers.
+- Game icons are shown at 16x16 screen pixels (the icons' own 16 px pictures, 32 px ones on
+  high-DPI screens), sharp and never cut off; in a row that is too low they are scaled down
+  as a whole.
+- Servers that need a password to join show HLSW's gold key next to the game icon in the
+  server list; every row keeps room for the key, so the names stay in line.
+- Connect for the new games: the game from My Games with the server address (Quake / Doom 3
+  `+connect`, Unreal `ip:port`, Battlefield 1942 `+joinServer`, …) or the client's link
+  (TeamSpeak, Ventrilo, Mumble, SA-MP, FiveM / RedM).
+
+### Changed
+- **Look like HLSW 1.4**: flat toolbar buttons, white list frames, HLSW's header and line
+  colours, compact spacing; dialogs (Settings, Properties, About, …) are real windows of the
+  operating system with its title bar.
+- **Settings → Misc** laid out like HLSW: Server list (incl. Connect on double click), Language,
+  Skin, Font with text size and text smoothing, Global ID Database. Dropdown lists open
+  downwards and scroll when they are long.
+- Default look: the **system font** (Segoe UI on Windows) at **13 px**; existing settings are
+  switched once.
+- **openHLSW brings no fonts of its own any more**: all text uses the fonts of the system
+  (the console its monospace font). A chosen font that is missing falls back to the system font.
+- The "Auto refresh every" check box is gone: the toolbar's Refresh button does that, the
+  interval is next to it.
+- The rules list marks one rule at a time, like HLSW.
+- The player name field is empty until you type a name (the hint is in the tooltip).
+- **Builds** run on the newest long-term images: Ubuntu 26.04 (x64 and arm64), Windows Server
+  2025, macOS 26; the Flatpak uses the Freedesktop 26.08 runtime; the FreeBSD package is
+  built on FreeBSD 15 (it needs FreeBSD 15 or newer). The Linux binaries are still built
+  with an old glibc, so they keep running on older distributions.
+- The build uses the current versions of its GitHub actions (Node.js 24).
+- Server info panel: the game's icon is shown before the game name.
+- Server info panel: the server name is bold, two sizes larger, in the normal text colour (no
+  longer a blue, underlined link), the ping graph has a 1 px black frame, the text below the
+  graph keeps 2 px more distance from the panel's left border, and the panel lines up with the
+  server list and the Rcon box.
+
+### Fixed
+- **Adding servers**: a new server was hidden while the server list filter was on (it had
+  not answered yet), so Add seemed to do nothing. New servers now stay visible until they
+  answer, the list scrolls to the added server, problems (invalid address) open a message
+  window, and the address field can no longer cover the Add button. The same server can be
+  in several server lists.
+- **Players not updated** (frozen time and frags) on servers that allow only about one query
+  per second (many HLDS, or after dropped queries): the server info used up all queries.
+  Info, players and rules now take turns, so all three stay current.
+- The rules list's header covered the white frame line at the top left; no list paints over
+  its frame any more. The rule numbers have one pixel more room to the frame.
+- Blurry text at some sizes: font sizes are snapped to whole screen pixels.
+- **RCON password**: typing it no longer logs in to the server on every key (servers ban
+  addresses after a few failed RCON logins). The server is asked when Test (or Enter) is
+  pressed or a command is sent; after "Bad password" openHLSW stops logging in by itself
+  until Test is pressed again.
+- Hidden passwords show clean, round dots with a little room between them.
+- Questions and messages (Delete server, Delete server list, Change level, Add errors …) look
+  like HLSW's / Windows' message boxes: icon and text on a white area, OK and Cancel on the
+  right of a gray band; Enter = OK. Small dialogs fit their content instead of leaving empty
+  space below it.
+
+### Removed
+- The bundled fonts (Inconsolata, Liberation Sans, Wine's Tahoma) and egui's built-in fonts.
+- Deer Hunter 2005 from the game list (its servers still work as `ip:gameport:queryport`
+  with Auto detect).
+- The message about a missing GameSpy query port: without one, the game port is asked.
+
+### Security
+- Tests, examples and the test server use documentation IP addresses instead of real ones.
+
+### [v0.1.4] - 2026-10-20
+
+### Added
+- **Game list like HLSW** next to "IP/Port": **Auto detect** (Source, Half-Life 1 and CS2
+  are recognised by themselves), the **not detectable games** (Armed Assault, Crysis,
+  GRAW 2, Sniper Elite, …) and **all games** of HLSW with their icons. Games whose query
+  protocol openHLSW does not speak yet are greyed out; for GameSpy 2 games with a known
+  query port (e.g. ArmA: 2303) `IP:port` is enough.
+- **Battlefield 2 / 2142** (GameSpy 3 queries with split answers and challenge):
+  - mods are told apart like in HLSW, e.g. "BF2 - Special Forces Expansion (gpm_coop)",
+    with the green "2" for Special Forces and a brown one for Battlefield 2;
+  - players with score, deaths, skill, ping, team name and bot flag; bots are counted in
+    brackets ("0 (4) / 32");
+  - operating system, dedicated, PunkBuster, VOIP and friendly fire from the `bf2_*` rules;
+  - Connect joins the server directly (`+modPath mods/<mod> +joinServer <ip> +port <port>`,
+    password and `+playerName`).
+  - Battlefield 2142, Vietnam, ArmA, ARMA 2, Crysis and Crysis Wars get their own icons
+    and names.
+- **Marking rows** in the players and rules lists: click, Ctrl+click, Shift+click, Ctrl+A,
+  Ctrl+C. The right-click menu acts on all marked rows (copy one line per row, kick, ban,
+  open Steam profiles, Global ID Database type, "Marked Rows" copy).
+- **Arrow keys** move through the server list, the players and the rules (with Shift the
+  marking grows in the players and rules lists).
+- **Every RCON command** a button sends (`listid`, `listip`, `maps *`, `listmaps`, kick,
+  ban, `say`, `logaddress_add`, `log on`, …) is shown in the console together with the
+  server's answer.
+
+### Changed
+- **Ping graph**: fixed scale – 10 ms stays near the bottom, 100 ms reaches the middle,
+  200 ms the top (only servers that are slow all the time widen it). Every bar runs from
+  green at the foot through yellow (100 ms) to red (200 ms).
+- **Offline servers** always go to the end of the server list (sorted among themselves the
+  same way) and move back up as soon as they answer again.
+- Games without RCON (GameSpy) show the Rcon section greyed out instead of asking for a
+  password; the RCON password in Server Properties and "Rcon Status Command" are greyed out
+  as well.
+- Server list filter: "Hide servers that do not answer" is now off by default.
+
+### Fixed
+- Windows: the Start menu and the taskbar showed a blank white icon. The installer's icon
+  now has the `.ico` name Windows needs for Start menu shortcuts, and the .exe embeds the
+  small icon sizes as bitmaps instead of PNG.
+- Ban list: IPs of Half-Life 1 servers (`203.  0.113. 52`) were cut off; Unban now removes
+  the right IP.
+- Battlefield 2 servers (`ip:port:queryport`) did not answer the old GameSpy 2 request.
+- Servers disappeared from the list once they were offline while the filter was on.
+- The current and the average ping in the ping graph were drawn on top of each other.
+- Chat: your own messages ("Message to all players") did not show up in the chat window
+  when the server log did not reach openHLSW; Half-Life 1's `Server say "…"` log lines are
+  recognised.
+
+### [v0.1.3] - 2026-10-20
+
+### Added
+- The user interface is available in 18 languages: English, German, French, Spanish
+  (Argentina), Portuguese (Portugal), Dutch, Danish, Swedish, Norwegian, Finnish, Polish,
+  Czech, Slovak, Hungarian, Turkish, Russian and Chinese (Simplified and Traditional).
+  Settings → Misc → Language; by default openHLSW follows the system language.
+- **Server list filter**: "Filter" check box and "Edit filter..." in the toolbar. Hides
+  servers by timeout, ping, password, game, map, country, AddOns, players, slots, free
+  slots and time / frag / round limits; the top right shows "X of Y servers".
+- **Find**: Server → Find → Server Name (Ctrl+F), Player..., Rule... across all servers of
+  the list, Find Next (F3). The Rcon console has its own find ("/" switch,
+  Ctrl+Shift+F, F3) that highlights the hits.
+- **Global Player ID Database** (File menu, Ctrl+W): Steam IDs with names, type (Normal,
+  Friend, Lamer, Blue, Brown – colours the player name), comment and banned flag. Names
+  are added automatically from `status` (Settings → Misc). Import / export `banned.cfg`,
+  player columns "Global ID Database Names / Comment" and a right-click submenu on players.
+- **Ban List**: Write (`writeid` / `writeip`), Reload, filter field and transfer of bans to
+  and from the Global ID Database.
+- **Admin Notification** (Rcon Config): chat messages starting with `@` play the
+  notification sound and are shown in the status bar.
+- **Connect**: player name (View → Player Name, passed as `+name`), start parameters per
+  game (Settings → My Games, right-click presets such as `-novid` or
+  `+rcon_password <RCONPASSWORD>`) and per server (Properties → Additional parameters).
+  Asks before connecting to a password protected server without a password and waits for a
+  free slot on full servers ("Connecting..." window, connects automatically).
+- Settings → Connecting: new option **Quit openHLSW** after connecting.
+- Server list menu: **Import Steam Favorites** and **Search LAN** (ports 27015-27030).
+- File → Advanced: clear the location and provider cache, reset all ping graphs.
+- Confirmations before deleting a server and before changing the level.
+
+### Changed
+- Selectable user interface font under Settings → Misc → Font: **Arial** (default),
+  **Tahoma** (HLSW's font) or **Inconsolata**. Windows uses its own Arial and Tahoma;
+  Linux and macOS use them when installed and otherwise bundled replacements (Liberation
+  Sans for Arial, Wine's Tahoma). Inconsolata is bundled and also used for the console.
+  The font licenses are shown under ? → License.
+- Buttons and labels grow with their (translated) text instead of cutting it off.
+- The default text size is now **Large (115 %)**; existing settings are kept.
+- Release packages: Linux **x86_64 / aarch64** (`.tar.gz`, `.deb`, `.rpm`, new **Flatpak**)
+  and new **riscv64** (`.tar.gz`, `.deb`, `.rpm`); Windows x64 / x86 / arm64 (`.msi`,
+  `-portable.zip`); macOS now as a **universal** app for Apple silicon and Intel (`.dmg`,
+  `.zip`); new **FreeBSD x86_64** (`.tar.gz`). The 32-bit Linux build is no longer
+  provided.
+
+### [v0.1.2] - 2026-10-19
+
+### Added
+- Players (Half-Life 1 and Source): right-click → Copy now offers **Steam ID**
+  (`STEAM_X:Y:Z`), **Steam ID3** (`[U:1:N]`), **Steam ID64** and the **Steam Profile URL**,
+  converted from whatever form the server reports in `status`; bots and LAN players have no
+  Steam account, so those entries are greyed out.
+- Players: right-click → **Open Steam Profile** opens the player's Steam community page in
+  the default browser.
+- Windows: the `.msi` is now a real setup wizard – welcome, license, **choice of the
+  installation folder** (updates offer the previous folder), progress and a **finish page**
+  with "Launch openHLSW" instead of closing silently.
+
+### Changed
+- Tahoma, the font of the original HLSW, on every system: Windows uses its own, Linux and
+  macOS use Microsoft's Tahoma if installed and otherwise the bundled Tahoma clone of the
+  Wine project (LGPL-2.1-or-later, shown under ? → License).
+- Cleaner layout: text in input fields is vertically centred, list rows and headers are a
+  little taller, more room above the menu bar and at the window edges.
+- GitHub release notes contain only the changes of the released version instead of the
+  whole changelog.
+
+### Fixed
+- Sharper, evenly spaced text: fonts use light hinting (horizontal strokes and baseline on
+  whole pixels, letter widths as designed) instead of full hinting, which squeezed the
+  letters, left uneven gaps ("Rem ove") and made the text look blurry.
+
+### [v0.1.1] - 2026-10-19
+
+### Fixed
+- Windows: the taskbar and Alt+Tab showed a blank page instead of the openHLSW icon. The
+  icon embedded in the .exe is now set on the window and its window class (also for the
+  Trace Route window).
+
+### [v0.1.0] - 2026-10-18
+
+First release: a native HLSW 1.4 remake for Windows, Linux and macOS (Apple silicon),
+written in Rust
+(egui/eframe). One binary, no runtime.
+
+### Look and feel
+- Layout like HLSW 1.4: toolbar and server list on top, server info (bottom left), players
+  (right), rules (bottom right), Rcon section with tabs at the bottom, status bar with
+  online count and send/receive traffic.
+- Skins White (default) and Black; starts maximized; title "openHLSW - v<version>" (e.g. "openHLSW - v0.1.0");
+  program and window icon (orange crosshair with a server).
+- Text size (Settings → Misc): Normal, Large, Extra large.
+- Crisp text: font hinting with grid fitting, no sub-pixel glyph blur; Tahoma with fallback
+  fonts, so player and server names in every script (symbols, CJK, Cyrillic, emoji …)
+  display correctly (UTF-8, with Latin-1 fallback for old servers).
+- Country flags and game icons from embedded image atlases that may have any resolution
+  (RGB or RGBA flags, icons in any .ico size); game icons are stored at 32 px and cropped to
+  their visible part, so they stay sharp at larger text sizes.
+- Copy / paste / cut in every text field (Ctrl+C/V/X/A and a right-click menu with Cut,
+  Copy, Paste, Select All).
+- Every pane has a small margin, panel sizes are remembered.
+
+### Menus and shortcuts
+- File: Connect Log, open the AppData folder, Minimize (also "no traffic"), Exit.
+- Server list: New, Open, Delete, Properties (rename), Import, Export, Multi Server Insert.
+- Server: Connect, Copy, Delete, Move/Copy to server list, Find, Edit comment, Change ID,
+  Reset Average Ping, Properties, Trace Route, Rcon Status Command.
+- Settings: Settings dialog, Sort Server List (IP/Port, Game + Name, Game + IP/Port, …).
+- View: Rcon Section, Server List, Rules, Password, Filter, Comment, Toolbar, Status Bar,
+  Ping Graph, Skin.
+- Shortcuts like HLSW: F5 (refresh all), F6 (refresh selected), Ctrl+G (connect),
+  Ctrl+D / Del (delete), Ctrl+F (find), Ctrl+P (properties), Ctrl+T (trace route),
+  Ctrl+I (multi insert), Ctrl+O (list properties), Ctrl+R / Ctrl+L / Ctrl+U (show Rcon
+  section / server list / rules), Ctrl+M (minimize), + / - (change ID).
+
+### Supported servers
+- **Source** (SRCDS: CS:S, CS:GO, CS2, TF2, HL2:DM, DoD:S, GMod, L4D, L4D2, Insurgency,
+  Synergy, ZPS, …) via Valve A2S (INFO, PLAYER, RULES) with challenge reuse and split
+  packets; Source TCP RCON with multi-packet answers (also CS2).
+- **Half-Life 1 / GoldSrc** (CS 1.6, Condition Zero, DoD, TFC, NS, TS, …): old `m` info
+  format, GoldSrc split packets, UDP RCON (`challenge rcon`), `kick #userid`,
+  `logaddress_add <ip> <port>`, GoldSrc `status`; "HL - …" game names and HL1 icons. RCON
+  falls back to UDP automatically when the TCP RCON port is closed.
+- **GameSpy 2** (e.g. Deer Hunter 2005): entered as `ip:gameport:queryport`; server info,
+  players and rules (no RCON); Connect starts the game set in My Games.
+- Game icons for all HLSW games (including Counter-Strike 2 and Deer Hunter 2005) and an own
+  icon for GameSpy 2 servers (globe with a "2").
+
+### Refresh and server state
+- Auto refresh every **1 s** by default (Settings → Misc or the toolbar; minimum 0.4 s),
+  F5 / F6 for manual refresh.
+- Per-server query budget (2.5 queries/s, Settings → Misc) that respects srcds'
+  `sv_max_queries_sec`; the interval cannot go below 1 / query limit; a lower limit the
+  server announces in its rules (`sv_max_queries_sec` / HLDS `max_queries_sec` and window)
+  is respected too; the A2S challenge is reused; the server info (ping) always comes first,
+  rules are refreshed every 10 s, players of the selected server after that; the selected
+  server has priority; after a timeout that server's query rate is halved and
+  recovers slowly.
+- A server that has not answered for **10 seconds** (at start or when it goes down) is
+  offline: the whole line turns red and a notification sound plays.
+- The last known name, map, game, players and other infos of every server are saved, so
+  offline servers still show which server they were after a restart.
+
+### Server list
+- Several server lists; add servers in the "IP/Port" box as `IP:port`, host name, `[IPv6]:port`,
+  `steam://connect/…` or `ip:port:queryport`, or many at once with Multi Server Insert;
+  import / export lists as JSON.
+- Game box next to "IP/Port" (Half-Life 2, Counter-Strike 2, Half-Life, GameSpy 2, with
+  icons): type for new servers; shows the type of the selected server.
+- Columns: country flag + # (yellow star = RCON password stored), Addr, Name with game icon,
+  Game, Map, Players (humans, bots, max), Ping (current + average), Version, Location
+  (provider), AddOn, Anti Cheat Tool, Ranking, Limits, Comment (editable by double-click).
+- Server and player locations (country flag, city, provider) from ip-api.com, cached in
+  `geo_cache.json`; local addresses show "LAN"; can be turned off.
+- AddOn detection from the server rules: Source (MM:S, SMod, Stripper, Mani, ES) and
+  Half-Life 1 (AMXX, AMX, ATAC, PTB, Admin Mod, dproto, MM – e.g.
+  "AMXX v1.8.2, ATAC v3.0.1, PTB v1.8b3, MM v1.21.1-am"); Anti Cheat Tool shows VAC plus
+  HLGuard, sXe Injected and SMAC; Ranking shows HLstatsX:CE; Limits shows time / round /
+  win / frag limits.
+- Search field (name, map, address); keep the list order while the mouse is over it
+  (option).
+- Click a header to sort; double-click a header or a column separator to fit the column to
+  the longest value of **all** rows (also those scrolled out of view).
+- Right-click a header: show/hide columns and **Reset column width** (server and players
+  lists); hidden columns and widths are remembered.
+- Right-click a server like HLSW: Connect, Copy (address, name, both, steam:// link),
+  Delete, Move/Copy to server list, **Change ID** (Increase +, Decrease -, Set…, Set all
+  server IDs to current sequence), Reset Average Ping, Properties (address, comment, RCON
+  password), Trace Route, Rcon Status Command.
+- Connect: starts the game from My Games (`+connect`, `+password`) or `steam://connect`,
+  with the join password from the toolbar; logged in the Connect Log; optional actions on
+  connect (minimize, minimize without traffic, start other applications); double-click to
+  connect (option).
+
+### Server details
+- Server info: title, ping graph, address, ping (current and average), location, provider,
+  game (folder, AppID), players, map (and next map), limits, friendly fire, server type and
+  OS, version, add-ons, anti-cheat, password, tags, Steam ID, SourceTV, last seen, last
+  connected, comment.
+- HLSW style **ping graph** that grows with the panel, drawn in 3D: sunken frame, glossy
+  hatched gray background, one shaded bar per query with a shadow – green for normal,
+  orange for raised, red for high ping – and timeouts as full-height red bars; about two
+  minutes of history. Numbers in the graph: scale lines, the average (dashed line), labelled
+  peaks, the current ping and the value under the mouse. The scale follows the typical ping
+  (90th percentile), so a single extreme ping or timeout does not squash the other bars.
+- **Players** with filter (name, Steam ID, IP) and all columns of HLSW's players list
+  (right-click the header): Country, #, Name, Score, Frags, Time; from RCON `status`: ID,
+  Global ID (Steam ID), Ping, Loss, Rate, Slot, Addr, Bot; from the address: Country Name,
+  Provider; from the server log: Kills, Deaths, Team, Statistics (Frags, Death,
+  Efficiency), Teamkills, Suicides, Damage (HP, Armor) and Health (HP, Armor) – counted
+  since the map started. Columns without data source (Skill, Global ID Database, Honor,
+  QPort, Model, Extra) are listed greyed out like in HLSW. Right-click a player: Copy (Name, Steam ID, Addr,
+  Whole Table), Rcon Status Command, Kick, Kick & Connect, Ban ID, Ban ID Kick, Ban IP,
+  Ban IP Kick (permanent, 5 min, 30 min, 1 h, 1 day, 1 week).
+- **Rules / cvars** with filter. Right-click: Copy (Key, Value, Both, All Rules, All Keys),
+  Change Value… (sets the cvar via RCON).
+
+### RCON
+- **Rcon Config**: password per server (Hide, Save), Test, Disconnect, status, Properties;
+  Receive Server Log (Get Log Internet / LAN via `logaddress_add` + `log on`, retrieve the
+  log again on map change; public IP looked up automatically); **Auto Update Status**
+  (periodic `status` for player details and automatic log forwarding).
+- **Console** like HLSW: one selectable text area (scroll, mouse selection, Ctrl+A,
+  Ctrl+C, right-click), time stamps, coloured commands and answers, switches C (translate
+  log), * (hide RCON password), F (hide answers), D (date), E (empty lines), A (hide
+  automatic commands), S (auto scroll), X (clear); command history (Up/Down and drop-down),
+  Tab completion / Complete; cache size setting; logs can be saved to disk.
+- **Chat** from the server log (team chat marked), say from openHLSW.
+- **Ban List** (`listid` / `listip`): ban by Steam ID or IP with duration, unban.
+- **Change Level**: map list from `maps *`, `listmaps` and the game's stock maps (maps inside
+  VPK files are not reported by `maps *`), Update, Change Level, kick all players on map
+  change (option).
+
+### Window and layout
+- Window size, position and the maximized state are remembered (the first start is
+  maximized); the sizes of all panes (server list, info, players, rules, Rcon section) and the
+  column widths of all lists are kept as well. While the window is minimized nothing is laid
+  out, so minimizing no longer shrinks the panes.
+
+### License
+- openHLSW is licensed under the GNU General Public License v3.0 or later (`LICENSE`).
+- The game icons are not covered by it and stay the property of their owners
+  (`assets/games/NOTICE.txt`); the flags are public domain.
+- **? → License** shows the license, the game icon notice and the third-party notes; the
+  About window shows copyright and license. All packages include `LICENSE` and the game icon
+  notice.
+
+### Tools
+- **Trace Route window** like HLSW: per hop Ping, Ø Ping, Diff, IP, Reverse DNS, Provider
+  (flag, LAN) and a ping graph, updated every second; results appear immediately; route
+  changes are marked black ("Different Route"), timeouts red; Start/Stop for any address.
+  Windows probes every hop with TTL limited ICMP echoes (Windows ICMP API, no admin rights);
+  Linux uses `traceroute` / `tracepath` + `ping`.
+- **Settings** like HLSW: My Games (all HLSW games with icons and own executables), Startup
+  (selected server at start), Connecting, Rcon (cache size, save logs, auto complete, map
+  change options), Connections (log port, public IP), Plugins, Sounds (per event, can be
+  disabled), Misc (auto refresh, interval, query limit, list order, locations, skin, text
+  size, connect on double-click).
+- Settings, server lists, comments and (only when "Save" is ticked) RCON passwords are
+  stored in `%APPDATA%\openHLSW\config.json` (Linux: `~/.config/openHLSW/config.json`).
+- `openhlsw-cli`: query Source, GoldSrc and GameSpy 2 servers and run RCON commands from
+  the command line.
+- GitHub Actions build (`.github/workflows/build.yml`),
+  run for every `v*` tag: Linux `.tar.gz`, `.deb`, `.rpm` and Windows `.zip`, `.msi` for
+  x86, x86_64 and arm64, macOS `.dmg` and `.tar.gz` for Apple silicon (app bundle with icon,
+  ad-hoc signed); a GitHub release with all packages; Linux desktop entry and icon.
+- macOS: system fonts (Tahoma, Arial Unicode, PingFang, …) and Trace Route with the
+  system `traceroute` / `ping`.
+- `tools/fake_srcds.py` test server: Source, `--goldsrc` (HLDS), `--gamespy2 <queryport>`,
+  `--latency <ms>`, rate limiting, RCON, log and chat simulation.

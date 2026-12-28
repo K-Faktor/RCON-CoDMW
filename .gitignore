@@ -1,0 +1,10 @@
+/target
+*.ron
+/dist
+/build
+/config.json
+/config.json.*
+__pycache__/
+*.py[cod]
+/.claude/
+/CLAUDE.md

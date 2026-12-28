@@ -1,0 +1,187 @@
+name: build-windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RCON_CODMW_HOMEPAGE: https://github.com/${{ github.repository }}
+  RCON_CODMW_WEBSITE: https://codmw.ru
+  RCON_CODMW_GAMES_DOC: https://github.com/${{ github.repository }}/blob/main/docs/games.md
+
+jobs:
+  build:
+    name: Windows x64 — ZIP, MSI, EXE
+    runs-on: windows-2025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Rust 1.95
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.95.0
+          components: clippy, rustfmt
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: rcon-codmw-windows-x64
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked --all-targets -- --test-threads=1
+
+      - name: Build RCON CoDMW
+        run: cargo build --release --locked --bins
+
+      - name: Version and tag check
+        id: version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cargo = Get-Content -LiteralPath Cargo.toml -Raw
+          $version = [regex]::Match($cargo, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
+          if (-not $version) { throw 'Cargo package version not found' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $tagVersion = $env:GITHUB_REF_NAME.TrimStart('v', 'V')
+            if ($tagVersion -ne $version) {
+              throw "Tag $env:GITHUB_REF_NAME does not match Cargo version $version"
+            }
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Install WiX 5 and NSIS
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+          wix extension add -g WixToolset.Util.wixext/5.0.2
+          choco install nsis --yes
+
+      - name: Russian RTF license page
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force build | Out-Null
+          $text = Get-Content -LiteralPath LICENSE -Raw
+          $text = $text.Replace('\', '\\').Replace('{', '\{').Replace('}', '\}')
+          $text = $text -replace "`r?`n", "\par`r`n"
+          $rtf = "{\rtf1\ansi\deff0{\fonttbl{\f0 Tahoma;}}\fs16`r`n$text}"
+          [System.IO.File]::WriteAllText("$PWD\build\License.rtf", $rtf, [System.Text.Encoding]::ASCII)
+
+      - name: Create portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '${{ steps.version.outputs.version }}'
+          $name = "rcon-codmw-v$version-windows-x64-portable"
+          $pkg = "dist/$name"
+          New-Item -ItemType Directory -Path $pkg -Force | Out-Null
+          Copy-Item -LiteralPath target/release/rcon-codmw.exe -Destination "$pkg/RCON CoDMW.exe"
+          Copy-Item -LiteralPath target/release/rcon-codmw-cli.exe,target/release/rcon-codmw-tui.exe -Destination $pkg
+          Copy-Item -LiteralPath README.md,CHANGELOG.md -Destination $pkg
+          Copy-Item -LiteralPath LICENSE -Destination "$pkg/LICENSE.txt"
+          Copy-Item -LiteralPath assets/games/NOTICE.txt -Destination "$pkg/GAME-ICONS-NOTICE.txt"
+          Copy-Item -LiteralPath assets/FLAGS-LICENSE.txt -Destination "$pkg/FLAGS-LICENSE.txt"
+          $zip = "dist/$name.zip"
+          Compress-Archive -LiteralPath $pkg -DestinationPath $zip -Force
+          Remove-Item -Recurse -Force $pkg
+
+      - name: Create Russian MSI installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '${{ steps.version.outputs.version }}'
+          $msi = "dist/rcon-codmw-v$version-windows-x64.msi"
+          $icon = Get-ChildItem 'target/release/build/rcon-codmw-*/out/rcon-codmw.ico' |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $icon) { $icon = Get-Item assets/rcon-codmw.ico }
+          wix build -arch x64 -culture ru-RU `
+            -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext `
+            -d Version=$version `
+            -d RepoDir="$PWD" `
+            -d BinDir="$PWD\target\release" `
+            -d LicenseRtf="$PWD\build\License.rtf" `
+            -d IconFile="$($icon.FullName)" `
+            packaging/windows/rcon-codmw.wxs -o $msi
+          if ($LASTEXITCODE -ne 0) { throw "WiX failed with exit code $LASTEXITCODE" }
+          Remove-Item -Force -ErrorAction SilentlyContinue 'dist/*.wixpdb'
+
+      - name: Create Russian EXE installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '${{ steps.version.outputs.version }}'
+          $setup = "$PWD/dist/rcon-codmw-v$version-windows-x64-setup.exe"
+          $icon = Get-ChildItem 'target/release/build/rcon-codmw-*/out/rcon-codmw.ico' |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $icon) { $icon = Get-Item assets/rcon-codmw.ico }
+          & makensis /V4 "/DVERSION=$version" "/DREPO_DIR=$PWD" `
+            "/DBIN_DIR=$PWD\target\release" "/DOUT_FILE=$setup" `
+            "/DICON_FILE=$($icon.FullName)" packaging/windows/rcon-codmw.nsi
+          if ($LASTEXITCODE -ne 0) { throw "NSIS failed with exit code $LASTEXITCODE" }
+
+      - name: SHA-256 checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem -LiteralPath dist -File |
+            Where-Object { $_.Extension -in '.zip', '.msi', '.exe' } |
+            ForEach-Object {
+              $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              Set-Content -LiteralPath "$($_.FullName).sha256" -Value "$hash  $($_.Name)" -Encoding ascii
+            }
+          Get-ChildItem -LiteralPath dist | Select-Object Name,Length
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: RCON-CoDMW-Windows-x64
+          path: |
+            dist/*.zip
+            dist/*.msi
+            dist/*.exe
+            dist/*.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+  release:
+    name: Publish tagged release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          name: RCON-CoDMW-Windows-x64
+          path: dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: RCON CoDMW ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/*.zip
+            dist/*.msi
+            dist/*.exe
+            dist/*.sha256

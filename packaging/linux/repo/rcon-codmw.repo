@@ -1,0 +1,9 @@
+# RCON CoDMW package repository: updates come with `dnf upgrade`.
+# Remove this file to stop getting updates from it.
+[rcon-codmw]
+name=RCON CoDMW
+baseurl=https://k-faktor.github.io/RCON-CoDMW/rpm/$basearch
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-rcon-codmw

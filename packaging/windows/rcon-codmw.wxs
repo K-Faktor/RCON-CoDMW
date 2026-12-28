@@ -1,0 +1,139 @@
+<!--
+  MSI installer for RCON CoDMW (WiX Toolset v5) with the classic setup wizard:
+  Welcome → License (GPL-3.0) → Destination folder (changeable) → Install → Finished
+  (with "Launch RCON CoDMW").
+
+  Built by the GitHub workflow (.github/workflows/build.yml):
+    wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2
+    wix build -arch x64|x86|arm64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext
+              -d Version=0.1.0 -d RepoDir=<repository> -d BinDir=<dir with the .exe files>
+              -d LicenseRtf=<LICENSE converted to .rtf>
+              -d IconFile=<rcon-codmw.ico written by build.rs to OUT_DIR>
+              packaging/windows/rcon-codmw.wxs -o rcon-codmw.msi
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="RCON CoDMW"
+           Manufacturer="CoDMW"
+           Language="1049"
+           Version="$(var.Version)"
+           UpgradeCode="271DDA1C-7208-458E-BBC8-3DD1446D6AFA"
+           Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="Более новая версия [ProductName] уже установлена." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- The Id must end in .ico: Windows Installer stores shortcut icons under
+         this name, and without the extension the Start menu and taskbar show a blank icon.
+         IconFile is the icon build.rs embeds in the .exe (small sizes as bitmaps). -->
+    <Icon Id="AppIcon.ico" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://codmw.ru" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/K-Faktor/RCON-CoDMW/issues" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/K-Faktor/RCON-CoDMW/releases" />
+
+    <!-- Updates offer the folder of the previous installation. -->
+    <Property Id="INSTALLFOLDER">
+      <RegistrySearch Id="PreviousInstallFolder"
+                      Root="HKLM"
+                      Key="Software\RCON CoDMW"
+                      Name="InstallDir"
+                      Type="raw" />
+    </Property>
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="RCON CoDMW" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component>
+        <File Id="RconCodmwExe" Source="$(var.BinDir)\rcon-codmw.exe" KeyPath="yes" />
+      </Component>
+      <!-- A plain shortcut that points straight at rcon-codmw.exe. An advertised shortcut
+           (Advertise="yes") points at the Windows Installer package instead: every click
+           first checks the installation and may start a repair that needs the original
+           .msi, and once that file was deleted or moved Windows reports that the shortcut
+           or the program cannot be found. A shortcut needs a KeyPath of its own; Windows
+           Installer expects a value under HKCU for the Start menu. -->
+      <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder">
+        <Shortcut Id="StartMenuShortcut"
+                  Name="RCON CoDMW"
+                  Description="Просмотр игровых серверов и администрирование по RCON"
+                  Target="[#RconCodmwExe]"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIcon.ico"
+                  IconIndex="0" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\RCON CoDMW"
+                       Name="StartMenuShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+      <Component>
+        <File Source="$(var.BinDir)\rcon-codmw-cli.exe" />
+      </Component>
+      <Component>
+        <File Source="$(var.BinDir)\rcon-codmw-tui.exe" />
+      </Component>
+      <Component>
+        <File Source="$(var.RepoDir)\README.md" />
+      </Component>
+      <Component>
+        <File Source="$(var.RepoDir)\CHANGELOG.md" />
+      </Component>
+      <Component>
+        <File Source="$(var.RepoDir)\LICENSE" Name="LICENSE.txt" />
+      </Component>
+      <Component>
+        <File Source="$(var.RepoDir)\assets\games\NOTICE.txt" Name="GAME-ICONS-NOTICE.txt" />
+      </Component>
+      <Component>
+        <File Source="$(var.RepoDir)\assets\FLAGS-LICENSE.txt" Name="FLAGS-LICENSE.txt" />
+      </Component>
+      <Component>
+        <RegistryValue Root="HKLM"
+                       Key="Software\RCON CoDMW"
+                       Name="InstallDir"
+                       Type="string"
+                       Value="[INSTALLFOLDER]"
+                       KeyPath="yes" />
+        <RegistryValue Root="HKLM"
+                       Key="Software\RCON CoDMW"
+                       Name="InstallKind"
+                       Type="string"
+                       Value="msi" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="RCON CoDMW">
+      <ComponentGroupRef Id="AppFiles" />
+    </Feature>
+
+    <!-- Setup wizard: welcome, license, destination folder, progress, finished. -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UIRef Id="WixUI_ErrorProgressText" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <!-- Pictures in the style of the "About RCON CoDMW" banner, drawn by
+         packaging/windows/render-installer-images.py: dialog.bmp on the Welcome and
+         Finished pages, banner.bmp at the top of the other pages. -->
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.RepoDir)\packaging\windows\dialog.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.RepoDir)\packaging\windows\banner.bmp" />
+
+    <!-- "Launch RCON CoDMW" check box on the last page (ticked by default). -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Запустить RCON CoDMW" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#RconCodmwExe]" />
+    <CustomAction Id="LaunchApplication"
+                  BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)"
+                  DllEntry="WixShellExec"
+                  Impersonate="yes" />
+    <UI>
+      <Publish Dialog="ExitDialog"
+               Control="Finish"
+               Event="DoAction"
+               Value="LaunchApplication"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+  </Package>
+</Wix>

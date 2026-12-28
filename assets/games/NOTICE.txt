@@ -1,0 +1,23 @@
+The game icons in this folder (GameType_*.ico) are NOT part of RCON CoDMW and are NOT
+covered by its license (GNU GPL v3.0 or later).
+
+They show logos and artwork of the respective games. All rights to these images, and all
+trademarks and game names shown, belong to their respective owners (for example Valve
+Corporation, Electronic Arts, Activision, id Software and the other game publishers and
+mod teams). RCON CoDMW is not affiliated with, endorsed or sponsored by any of them.
+
+The icons are only used to identify the game a server runs, in the same way the original
+HLSW program did. No ownership is claimed, and the authors of RCON CoDMW take no
+responsibility for these images. If you are a rights holder and want an icon removed,
+please open an issue and it will be removed.
+
+Exceptions: GameType_DH2005.ico (deer head), GameType_GS2.ico (globe with a "2",
+used for GameSpy 2 servers) and GameType_Generic.ico (gamepad, used for games without an
+icon of their own) were drawn for RCON CoDMW and are licensed like RCON CoDMW itself.
+
+GameType_Teeworlds.ico, GameType_Soldat.ico and GameType_Mumble.ico are the icons of
+these open-source projects, used under their licenses (zlib, MIT and BSD-3-Clause; the
+texts are listed below).
+
+The icons listed with "Steam client icon" under "Source" are the icons their
+publishers show for these games in Steam. The same notice applies to them.

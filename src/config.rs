@@ -1,0 +1,132 @@
+//! Persistent settings: server list, saved RCON passwords, refresh options.
+//! Stored as JSON in the user's config directory
+//! (Windows: %APPDATA%\RCON CoDMW\config.json, Linux: ~/.config/RCON CoDMW/config.json).
+
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+use crate::settings::Settings;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    /// Servers of the current server list.
+    pub servers: Vec<SavedServer>,
+    /// Name of the current server list.
+    pub list_name: String,
+    /// All other server lists.
+    pub other_lists: Vec<SavedList>,
+    /// "View Connect Log": newest last.
+    pub connect_log: Vec<String>,
+    /// RCON console command history, newest last; see [`history_to_save`] (shared with the
+    /// console tool `rcon-codmw-tui`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub console_history: Vec<String>,
+    pub selected: Option<String>,
+    /// The old global "Hide": only fills in servers of a config written before the RCON
+    /// settings were kept per server (each server keeps its own in [`SavedServer`]). New
+    /// servers always start with Hide on.
+    pub hide_rcon_password: bool,
+    /// The old global "Auto Update Status", like `hide_rcon_password`.
+    pub auto_update_status: bool,
+    #[serde(flatten)]
+    pub settings: Settings,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            servers: Vec::new(),
+            list_name: DEFAULT_LIST_NAME.into(),
+            other_lists: Vec::new(),
+            connect_log: Vec::new(),
+            console_history: Vec::new(),
+            selected: None,
+            hide_rcon_password: true,
+            auto_update_status: true,
+            settings: Settings::default(),
+        }
+    }
+}
+
+pub const DEFAULT_LIST_NAME: &str = "Custom server list";
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SavedList {
+    pub name: String,
+    #[serde(default)]
+    pub servers: Vec<SavedServer>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SavedServer {
+    pub address: String,
+    /// HLSW key of the game chosen when the server was added (decides the query
+    /// protocol); missing = detected automatically.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game: Option<String>,
+    /// Only present when "Save" is checked. Stored in plain text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rcon_password: Option<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub comment: String,
+    /// Extra start parameters for this server (Server Properties → Additional parameters).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub params: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_connected: Option<String>,
+    /// Last known server info (name, map, game, players, ...), shown while the server is
+    /// offline or not answered yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub info: Option<rcon_codmw::a2s::ServerInfo>,
+    /// Last successful query (RFC 3339).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_seen: Option<String>,
+    /// Rcon Config → Hide; missing = [`Config::hide_rcon_password`] for entries of this
+    /// config, on for imported servers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hide_rcon_password: Option<bool>,
+    /// Rcon Config → Auto Update Status; missing = [`Config::auto_update_status`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_update_status: Option<bool>,
+    /// Seconds between two automatic `status` commands; missing = the default (30 s).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status_interval: Option<u32>,
+}
+
+pub use rcon_codmw::history::{history_to_save, is_secret_command};
+
+pub fn path() -> Option<PathBuf> {
+    dirs::config_dir().map(|d| d.join("RCON CoDMW").join("config.json"))
+}
+
+pub fn load() -> Config {
+    path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+pub fn save(config: &Config) -> std::io::Result<()> {
+    let Some(path) = path() else { return Ok(()) };
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let json = serde_json::to_string_pretty(config).map_err(std::io::Error::other)?;
+    // Write to a temp file first so a crash never leaves a truncated config behind.
+    let tmp = path.with_extension("json.tmp");
+    rcon_codmw::write_private(&tmp, json.as_bytes())?;
+    std::fs::rename(tmp, path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_config_without_history_loads() {
+        let config: Config = serde_json::from_str(r#"{"servers": []}"#).unwrap();
+        assert!(config.console_history.is_empty());
+    }
+}

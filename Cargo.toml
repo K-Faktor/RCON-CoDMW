@@ -1,0 +1,141 @@
+[package]
+name = "rcon-codmw"
+version = "1.0.6"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-or-later"
+description = "RCON CoDMW — русская программа для просмотра игровых серверов и администрирования по RCON"
+
+[dependencies]
+dirs = "7"
+dns-lookup = "4"
+eframe = { version = "0.37", default-features = false, features = ["glow", "wayland", "x11", "persistence", "clipboard", "links"] }
+egui_extras = { version = "0.37", features = ["serde"] }
+fontdb = { version = "0.24", default-features = false, features = ["fs", "fontconfig"] }
+jiff = "1"
+png = "0.18.1"
+ratatui = "0.30"
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Font preview in the settings: the same font parser and rasterizer as the vendored epaint.
+skrifa = { version = "0.50", default-features = false, features = ["std"] }
+sys-locale = "0.3"
+vello_cpu = { version = "0.5", default-features = false, features = ["std", "u8_pipeline"] }
+# The main window is placed with winit directly (eframe's own winit, no extra crate).
+winit = { version = "0.30", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
+
+# Wayland: compositors without server-side decorations (GNOME) need the app to draw the
+# title bar. winit's default frame shows no title; the Adwaita frame shows title and
+# version and follows the system's light/dark style. Elsewhere the system frame is used.
+# The title is drawn with crossfont (FreeType + Fontconfig) instead of ab_glyph, whose
+# ttf-parser is unmaintained. Fontconfig is linked (build: libfontconfig1-dev, see Cross.toml
+# for the cross builds); FreeType is built in when the build machine has no recent freetype2.
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+winit = { version = "0.30", default-features = false, features = ["wayland-csd-adwaita-crossfont"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+
+[build-dependencies]
+ico = "0.6"
+png = "0.18"
+winresource = "0.1"
+
+# --- Linux packages (built by the GitHub workflow .github/workflows/build.yml) ----------------
+
+[package.metadata.deb]
+maintainer = "RCON CoDMW contributors <https://github.com/K-Faktor/RCON-CoDMW>"
+section = "games"
+priority = "optional"
+extended-description = """\
+RCON CoDMW is a free remake of HLSW: a game server browser and RCON admin tool for \
+Source (SRCDS, CS2), Half-Life 1 (HLDS) and Quake engine servers (Enemy Territory, \
+Call of Duty, Quake 2 / 3 ...) that also queries GameSpy, Unreal, Minecraft, TeamSpeak \
+and many other game and voice servers."""
+# Cross builds cannot run dpkg-shlibdeps; X11 / Wayland / GL are loaded at runtime,
+# Fontconfig is linked (Wayland title bar).
+depends = "libc6, libgl1, libxkbcommon0, libx11-6 | libwayland-client0, libfontconfig1"
+assets = [
+    ["target/release/rcon-codmw", "usr/bin/", "755"],
+    ["target/release/rcon-codmw-cli", "usr/bin/", "755"],
+    ["target/release/rcon-codmw-tui", "usr/bin/", "755"],
+    ["packaging/linux/rcon-codmw.desktop", "usr/share/applications/", "644"],
+    ["packaging/linux/rcon-codmw.png", "usr/share/icons/hicolor/256x256/apps/", "644"],
+    ["README.md", "usr/share/doc/rcon-codmw/", "644"],
+    ["CHANGELOG.md", "usr/share/doc/rcon-codmw/", "644"],
+    ["LICENSE", "usr/share/doc/rcon-codmw/", "644"],
+    ["assets/games/NOTICE.txt", "usr/share/doc/rcon-codmw/GAME-ICONS-NOTICE.txt", "644"],
+    ["packaging/linux/repo/rcon-codmw.list", "etc/apt/sources.list.d/", "644"],
+    ["packaging/linux/repo/rcon-codmw-archive-keyring.asc", "usr/share/keyrings/", "644"],
+]
+
+# Only one of rcon-codmw and rcon-codmw-headless can be installed: both ship the console tools.
+conflicts = "rcon-codmw-headless"
+replaces = "rcon-codmw-headless"
+
+# rcon-codmw-headless: only the console tool and the command line tool, for servers and
+# machines without a display (no X11 / Wayland / GL). `cargo deb --variant headless`
+[package.metadata.deb.variants.headless]
+name = "rcon-codmw-headless"
+extended-description = """\
+RCON CoDMW without the graphical program: the console tool rcon-codmw-tui (laid out like \
+the GUI, used like htop / Midnight Commander) and the command line tool rcon-codmw-cli, \
+for servers and machines without a display or over SSH."""
+depends = "libc6"
+section = "net"
+conflicts = "rcon-codmw"
+replaces = "rcon-codmw"
+assets = [
+    ["target/release/rcon-codmw-cli", "usr/bin/", "755"],
+    ["target/release/rcon-codmw-tui", "usr/bin/", "755"],
+    ["README.md", "usr/share/doc/rcon-codmw-headless/", "644"],
+    ["CHANGELOG.md", "usr/share/doc/rcon-codmw-headless/", "644"],
+    ["LICENSE", "usr/share/doc/rcon-codmw-headless/", "644"],
+    ["packaging/linux/repo/rcon-codmw.list", "etc/apt/sources.list.d/", "644"],
+    ["packaging/linux/repo/rcon-codmw-archive-keyring.asc", "usr/share/keyrings/", "644"],
+]
+
+[package.metadata.generate-rpm]
+summary = "Game server browser and RCON admin tool (HLSW remake)"
+assets = [
+    { source = "target/release/rcon-codmw", dest = "/usr/bin/rcon-codmw", mode = "755" },
+    { source = "target/release/rcon-codmw-cli", dest = "/usr/bin/rcon-codmw-cli", mode = "755" },
+    { source = "target/release/rcon-codmw-tui", dest = "/usr/bin/rcon-codmw-tui", mode = "755" },
+    { source = "packaging/linux/rcon-codmw.desktop", dest = "/usr/share/applications/rcon-codmw.desktop", mode = "644" },
+    { source = "packaging/linux/rcon-codmw.png", dest = "/usr/share/icons/hicolor/256x256/apps/rcon-codmw.png", mode = "644" },
+    { source = "README.md", dest = "/usr/share/doc/rcon-codmw/README.md", mode = "644", doc = true },
+    { source = "CHANGELOG.md", dest = "/usr/share/doc/rcon-codmw/CHANGELOG.md", mode = "644", doc = true },
+    { source = "LICENSE", dest = "/usr/share/licenses/rcon-codmw/LICENSE", mode = "644", doc = true },
+    { source = "assets/games/NOTICE.txt", dest = "/usr/share/doc/rcon-codmw/GAME-ICONS-NOTICE.txt", mode = "644", doc = true },
+    { source = "packaging/linux/repo/rcon-codmw.repo", dest = "/etc/yum.repos.d/rcon-codmw.repo", mode = "644", config = "noreplace" },
+    { source = "packaging/linux/repo/rcon-codmw-archive-keyring.asc", dest = "/etc/pki/rpm-gpg/RPM-GPG-KEY-rcon-codmw", mode = "644" },
+]
+
+conflicts = { rcon-codmw-headless = "*" }
+
+# `cargo generate-rpm --variant headless`, see the deb variant above.
+[package.metadata.generate-rpm.variants.headless]
+name = "rcon-codmw-headless"
+summary = "Console and command line tools of RCON CoDMW (no GUI)"
+conflicts = { rcon-codmw = "*" }
+assets = [
+    { source = "target/release/rcon-codmw-cli", dest = "/usr/bin/rcon-codmw-cli", mode = "755" },
+    { source = "target/release/rcon-codmw-tui", dest = "/usr/bin/rcon-codmw-tui", mode = "755" },
+    { source = "README.md", dest = "/usr/share/doc/rcon-codmw-headless/README.md", mode = "644", doc = true },
+    { source = "CHANGELOG.md", dest = "/usr/share/doc/rcon-codmw-headless/CHANGELOG.md", mode = "644", doc = true },
+    { source = "LICENSE", dest = "/usr/share/licenses/rcon-codmw-headless/LICENSE", mode = "644", doc = true },
+    { source = "packaging/linux/repo/rcon-codmw.repo", dest = "/etc/yum.repos.d/rcon-codmw.repo", mode = "644", config = "noreplace" },
+    { source = "packaging/linux/repo/rcon-codmw-archive-keyring.asc", dest = "/etc/pki/rpm-gpg/RPM-GPG-KEY-rcon-codmw", mode = "644" },
+]
+
+# Patched copies of egui's painting crates for sharper text (RGB sub-pixel text rendering,
+# like ClearType), see vendor/README.md.
+[patch.crates-io]
+epaint = { path = "vendor/epaint" }
+egui_glow = { path = "vendor/egui_glow" }

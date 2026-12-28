@@ -1,0 +1,3 @@
+# RCON CoDMW package repository: updates come with `apt update && apt upgrade`.
+# Remove this file to stop getting updates from it.
+deb [arch=amd64,arm64,riscv64 signed-by=/usr/share/keyrings/rcon-codmw-archive-keyring.asc] https://k-faktor.github.io/RCON-CoDMW/apt stable main

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=RCON CoDMW
+GenericName=Game Server Browser
+Comment=Game server browser and RCON admin tool (HLSW remake)
+Exec=rcon-codmw
+Icon=rcon-codmw
+Terminal=false
+Categories=Game;Network;Utility;
+Keywords=hlsw;rcon;srcds;hlds;server;counter-strike;
+StartupWMClass=rcon-codmw
