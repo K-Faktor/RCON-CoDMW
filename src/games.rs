@@ -1950,6 +1950,29 @@ pub const GAMES: &[Game] = &[
     },
 ];
 
+/// Game for a Quake 3 `getstatus` answer, by its `gamename` cvar: auto detection probes
+/// Quake 3 (see `worker::detect_protocol`) and this identifies Call of Duty without a
+/// manually picked game. `None` for other Quake 3 games (the user picks those).
+pub fn by_q3_gamename(name: &str) -> Option<&'static Game> {
+    let n = name.to_ascii_lowercase();
+    let key = if n.contains("united offensive") {
+        "CoDUO"
+    } else if n.contains("world at war") {
+        "CoDWW"
+    } else if n.contains("modern warfare 2") || n.contains("mw2") {
+        "CoDMW2"
+    } else if n.contains("call of duty 4") || n.contains("cod4") {
+        "CoD4"
+    } else if n.contains("call of duty 2") || n.contains("cod2") {
+        "CoD2"
+    } else if n.contains("call of duty") || n == "cod" {
+        "CoD"
+    } else {
+        return None;
+    };
+    by_key(key)
+}
+
 pub fn by_key(key: &str) -> Option<&'static Game> {
     GAMES.iter().find(|g| g.key == key)
 }

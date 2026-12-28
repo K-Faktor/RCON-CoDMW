@@ -344,18 +344,20 @@ pub fn parse_status_players(text: &str) -> Vec<StatusPlayer> {
             // CoD1/CoD2 have no guid column: the name then starts right after the ping.
             let t: Vec<&str> = trimmed.split_whitespace().collect();
             if t.len() >= 6
-                && let (Ok(userid), Ok(_score), Ok(_ping)) =
-                    (t[0].parse::<u32>(), t[1].parse::<i64>(), t[2].parse::<u32>())
+                && let (Ok(userid), Ok(_score), Ok(_ping)) = (
+                    t[0].parse::<u32>(),
+                    t[1].parse::<i64>(),
+                    t[2].parse::<u32>(),
+                )
                 && let Some(addr) = t.last().and_then(|a| a.parse::<SocketAddr>().ok())
                 && t[t.len() - 2].parse::<u32>().is_ok()
             {
-                let (guid, name_start) = if t[3].len() == 32
-                    && t[3].chars().all(|c| c.is_ascii_hexdigit())
-                {
-                    (t[3], 4)
-                } else {
-                    ("", 3)
-                };
+                let (guid, name_start) =
+                    if t[3].len() == 32 && t[3].chars().all(|c| c.is_ascii_hexdigit()) {
+                        (t[3], 4)
+                    } else {
+                        ("", 3)
+                    };
                 out.push(StatusPlayer {
                     userid,
                     name: t[name_start..t.len() - 2].join(" "),

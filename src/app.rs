@@ -3294,6 +3294,16 @@ impl RconCodmwApp {
                     if detected.is_some() {
                         s.detected = detected;
                     }
+                    // A Quake 3 answer identifies the game by its `gamename` cvar: assign
+                    // it so the icon, the name and the CoD commands apply without a manual
+                    // pick (unknown Quake 3 games stay unassigned, like before).
+                    if detected == Some(Protocol::Quake3)
+                        && s.game.is_none()
+                        && let Ok((info, ..)) = &result
+                        && let Some(game) = games::by_q3_gamename(&info.game)
+                    {
+                        s.game = Some(game);
+                    }
                     let host = self.hosts.entry(s.host_key()).or_default();
                     match result {
                         Ok((info, meta, addr)) => {
@@ -13924,6 +13934,35 @@ mod tests {
             vec!["mp_a".to_string(), "mp_b".to_string()]
         );
         assert!(parse_map_rotation("").is_empty());
+    }
+
+    #[test]
+    fn cod_game_detection_by_q3_gamename() {
+        // Quake 3 `getstatus` answers carry the `gamename` cvar: it identifies CoD.
+        assert_eq!(games::by_q3_gamename("Call of Duty 4").unwrap().key, "CoD4");
+        assert_eq!(games::by_q3_gamename("Call of Duty 2").unwrap().key, "CoD2");
+        assert_eq!(
+            games::by_q3_gamename("Call of Duty: United Offensive")
+                .unwrap()
+                .key,
+            "CoDUO"
+        );
+        assert_eq!(
+            games::by_q3_gamename("Call of Duty: World at War")
+                .unwrap()
+                .key,
+            "CoDWW"
+        );
+        assert_eq!(
+            games::by_q3_gamename("Call of Duty: Modern Warfare 2")
+                .unwrap()
+                .key,
+            "CoDMW2"
+        );
+        assert_eq!(games::by_q3_gamename("Call of Duty").unwrap().key, "CoD");
+        // Other Quake 3 games stay unidentified (the user picks them).
+        assert!(games::by_q3_gamename("Quake 3 Arena").is_none());
+        assert!(games::by_q3_gamename("").is_none());
     }
 
     #[test]

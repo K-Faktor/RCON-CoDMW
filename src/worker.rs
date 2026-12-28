@@ -257,8 +257,9 @@ pub fn spawn_query(
 }
 
 /// Auto detection for servers added without a game: Valve A2S, GameSpy 2 (on the query
-/// port, or the game port) and GameSpy 1 (game port + 1, + 10, the game port). With a query
-/// port in the address GameSpy 2 goes first.
+/// port, or the game port), Quake 3 (`getstatus`, the Call of Duty engine among others) and
+/// GameSpy 1 (game port + 1, + 10, the game port). With a query port in the address
+/// GameSpy 2 goes first.
 fn detect_protocol(id: ServerId, address: &ServerAddress, challenge: Option<[u8; 4]>) -> Event {
     let addr = match address.query_address() {
         Ok(a) => a,
@@ -271,9 +272,19 @@ fn detect_protocol(id: ServerId, address: &ServerAddress, challenge: Option<[u8;
         }
     };
     let order = if address.query_port.is_some() {
-        [Protocol::GameSpy2, Protocol::A2s, Protocol::GameSpy1]
+        [
+            Protocol::GameSpy2,
+            Protocol::A2s,
+            Protocol::Quake3,
+            Protocol::GameSpy1,
+        ]
     } else {
-        [Protocol::A2s, Protocol::GameSpy2, Protocol::GameSpy1]
+        [
+            Protocol::A2s,
+            Protocol::GameSpy2,
+            Protocol::Quake3,
+            Protocol::GameSpy1,
+        ]
     };
     // Not `unreachable`: closed ports are expected while probing the protocols.
     let mut last = String::from("Timeout");
