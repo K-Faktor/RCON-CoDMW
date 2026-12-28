@@ -748,6 +748,7 @@ impl Server {
             address,
             password: self.rcon_login.clone(),
             kind: self.rcon_kind(),
+            cod: self.is_cod(),
         });
     }
 
@@ -1199,15 +1200,26 @@ fn has_port(input: &str) -> bool {
     matches!(s.matches(':').count(), 1 | 2)
 }
 
+/// Call of Duty identified from a server answer. CoD4X speaks A2S as well as
+/// `getstatus`: the `gamename` of the answer names the game, or the CoD4 Steam AppID 7940.
+fn cod_game_of(info: &ServerInfo) -> Option<&'static games::Game> {
+    games::by_q3_gamename(&info.game).or_else(|| match info.real_app_id() {
+        7940 => games::by_key("CoD4"),
+        _ => None,
+    })
+}
+
 /// Game of the list that matches a detected server (shown when it is selected).
 fn add_game_of(info: &ServerInfo) -> AddGame {
-    if info.gamespy {
-        None
-    } else if info.goldsrc {
-        games::by_key("HL")
-    } else {
-        games::by_key("HL2")
-    }
+    cod_game_of(info).or_else(|| {
+        if info.gamespy {
+            None
+        } else if info.goldsrc {
+            games::by_key("HL")
+        } else {
+            games::by_key("HL2")
+        }
+    })
 }
 
 const COPYRIGHT_HOLDER: &str = "RCON CoDMW contributors and the openHLSW contributors";
@@ -2617,7 +2629,7 @@ impl RconCodmwApp {
         s.rcon_send("status", RconTag::PlayerStatus);
 
         let wants_log = s.rcon_status == RconStatus::Ok
-            && !s.is_quake_rcon()
+            && (!s.is_quake_rcon() || s.is_cod())
             && s.log_target.is_none()
             && s.log_requested
                 .is_none_or(|t| t.elapsed() >= Duration::from_secs(60));
@@ -3294,13 +3306,13 @@ impl RconCodmwApp {
                     if detected.is_some() {
                         s.detected = detected;
                     }
-                    // A Quake 3 answer identifies the game by its `gamename` cvar: assign
-                    // it so the icon, the name and the CoD commands apply without a manual
-                    // pick (unknown Quake 3 games stay unassigned, like before).
-                    if detected == Some(Protocol::Quake3)
-                        && s.game.is_none()
+                    // Identify Call of Duty from the answer itself — CoD4X answers A2S
+                    // too, so detection may have found it via A2S instead of getstatus.
+                    // Assigning the game makes the icon, the name and the CoD commands
+                    // apply without a manual pick.
+                    if s.game.is_none()
                         && let Ok((info, ..)) = &result
-                        && let Some(game) = games::by_q3_gamename(&info.game)
+                        && let Some(game) = cod_game_of(info)
                     {
                         s.game = Some(game);
                     }
@@ -6362,7 +6374,9 @@ impl RconCodmwApp {
             });
 
             let log_on_map_change = &mut self.settings.log_on_map_change;
-            let network_log = !s.is_quake_rcon();
+            // CoD (at least CoD4X) answers logaddress_add like Source, unlike other
+            // Quake engines whose log goes to a file (g_log) only.
+            let network_log = !s.is_quake_rcon() || s.is_cod();
             group_box(ui, p, tr!("Receive Server Log"), 120.0, |ui| {
                 if !network_log {
                     // Quake engines write their log only to a file (g_log).
@@ -13940,6 +13954,13 @@ mod tests {
     fn cod_game_detection_by_q3_gamename() {
         // Quake 3 `getstatus` answers carry the `gamename` cvar: it identifies CoD.
         assert_eq!(games::by_q3_gamename("Call of Duty 4").unwrap().key, "CoD4");
+        // CoD4X via A2S reports the full name of the game.
+        assert_eq!(
+            games::by_q3_gamename("Call of Duty 4 - Modern Warfare")
+                .unwrap()
+                .key,
+            "CoD4"
+        );
         assert_eq!(games::by_q3_gamename("Call of Duty 2").unwrap().key, "CoD2");
         assert_eq!(
             games::by_q3_gamename("Call of Duty: United Offensive")

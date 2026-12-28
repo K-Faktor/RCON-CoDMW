@@ -443,6 +443,9 @@ pub enum RconRequest {
         password: String,
         /// Source (TCP), Half-Life 1 or Quake (UDP).
         kind: RconKind,
+        /// Call of Duty on the Quake engine: its RCON answers `logaddress_add`, unlike
+        /// other Quake engines, so the server log can be received over the network.
+        cod: bool,
     },
     /// Reconnects and authenticates.
     Test,
@@ -484,6 +487,7 @@ impl RconHandle {
                     id,
                     target: None,
                     kind: RconKind::Source,
+                    cod: false,
                     conn: None,
                     rejected: false,
                     last_error: Default::default(),
@@ -511,6 +515,8 @@ struct RconWorker {
     id: ServerId,
     target: Option<(ServerAddress, String)>,
     kind: RconKind,
+    /// Call of Duty (Quake engine with `logaddress_add`, see [`RconRequest::Configure`]).
+    cod: bool,
     conn: Option<Conn>,
     /// The server refused the password: no more automatic logins with it (servers ban
     /// addresses after a few failed RCON logins) until Test is clicked or the password changes.
@@ -550,7 +556,9 @@ impl RconWorker {
                     address,
                     password,
                     kind,
+                    cod,
                 } => {
+                    self.cod = cod;
                     let new = Some((address, password));
                     if new != self.target || kind != self.kind {
                         if new != self.target {
@@ -726,8 +734,9 @@ impl RconWorker {
         public_ip: Option<IpAddr>,
         http_path: Option<&str>,
     ) -> Result<SocketAddr, String> {
-        if self.kind == RconKind::Quake {
+        if self.kind == RconKind::Quake && !self.cod {
             // Quake engines write their log to a file only (g_log), no logaddress.
+            // Call of Duty is the exception: its RCON (at least CoD4X) answers logaddress_add.
             return Err(tr!("This game cannot send its log over the network").into());
         }
         let (address, _) = self.target.clone().ok_or(tr!("No RCON password set"))?;
