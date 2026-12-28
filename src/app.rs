@@ -13973,7 +13973,7 @@ mod tests {
         );
         // The server answers a cvar read quoted: no quote may survive in the names.
         assert_eq!(
-            parse_map_rotation('"sv_mapRotation" is:"gametype dm map mp_a map mp_b"'),
+            parse_map_rotation("\"sv_mapRotation\" is:\"gametype dm map mp_a map mp_b\""),
             vec!["mp_a".to_string(), "mp_b".to_string()]
         );
         assert!(parse_map_rotation("").is_empty());
