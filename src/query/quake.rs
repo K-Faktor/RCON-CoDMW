@@ -195,7 +195,8 @@ mod tests {
     fn parses_quake3() {
         let p = b"\xFF\xFF\xFF\xFFstatusResponse\n\\sv_hostname\\^1My ^7CoD4\\mapname\\mp_crash\\sv_maxclients\\24\\g_needpass\\1\\shortversion\\1.7\\fs_game\\mods/pml\n10 45 \"^2Alice\"\n3 0 \"Bot\"\n";
         let s = parse(p, &["statusResponse"]).unwrap();
-        assert_eq!(s.info.name, "My CoD4");
+        // The hostname keeps its colour codes for the UI; other values are plain.
+        assert_eq!(s.info.name, "^1My ^7CoD4");
         assert_eq!(s.info.map, "mp_crash");
         assert_eq!(
             (s.info.players, s.info.max_players, s.info.bots),
