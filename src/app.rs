@@ -378,8 +378,12 @@ impl Server {
     /// its RCON uses the CoD commands (`clientkick`, `banClient`, `tempBanClient`, `map`),
     /// not the Source ones (`kickid`, `banid`, `addip`, `changelevel`).
     fn is_cod(&self) -> bool {
-        self.listed_game()
-            .is_some_and(|g| matches!(g.key, "CoD" | "CoD2" | "CoD4" | "CoDUO" | "CoDWW" | "CoDMW2"))
+        self.listed_game().is_some_and(|g| {
+            matches!(
+                g.key,
+                "CoD" | "CoD2" | "CoD4" | "CoDUO" | "CoDWW" | "CoDMW2"
+            )
+        })
     }
 
     fn rcon_kind(&self) -> RconKind {
@@ -7701,24 +7705,29 @@ impl RconCodmwApp {
                     });
                     if cod {
                         ui.label(
-                            RichText::new(tr!("No ban list commands on CoD (bans live in ban.txt)"))
-                                .color(p.weak_text),
+                            RichText::new(tr!(
+                                "No ban list commands on CoD (bans live in ban.txt)"
+                            ))
+                            .color(p.weak_text),
                         );
                     }
                 });
                 ui.horizontal(|ui| {
                     ui.add_enabled_ui(!cod, |ui| {
                         if ui
-                            .add(Button::new(tr!("To ID Database")).min_size(egui::vec2(80.0, 18.0)))
+                            .add(
+                                Button::new(tr!("To ID Database")).min_size(egui::vec2(80.0, 18.0)),
+                            )
                             .on_hover_text(tr!("Add the banned IDs to the Global ID Database"))
                             .clicked()
                         {
                             actions.push(Action::BansToIdDb(id));
                         }
                         if ui
-                            .add(Button::new(tr!("From ID Database")).min_size(egui::vec2(
-                                80.0, 18.0,
-                            )))
+                            .add(
+                                Button::new(tr!("From ID Database"))
+                                    .min_size(egui::vec2(80.0, 18.0)),
+                            )
                             .on_hover_text(tr!("Add all bans from Global ID Database"))
                             .clicked()
                         {
@@ -7727,9 +7736,8 @@ impl RconCodmwApp {
                     });
                     if cod {
                         ui.label(
-                            RichText::new(tr!("Steam IDs do not apply to CoD servers")).color(
-                                p.weak_text,
-                            ),
+                            RichText::new(tr!("Steam IDs do not apply to CoD servers"))
+                                .color(p.weak_text),
                         );
                     }
                 });
@@ -13877,7 +13885,10 @@ mod tests {
     #[test]
     fn kick_command_matches_the_engine() {
         // CoD (Quake 3 engine, but CoD commands): no kickid, no reason parameter.
-        assert_eq!(kick_command(true, false, 4, "Kicked by admin"), "clientkick 4");
+        assert_eq!(
+            kick_command(true, false, 4, "Kicked by admin"),
+            "clientkick 4"
+        );
         // GoldSrc kicks by userid with a reason; Source uses kickid.
         assert_eq!(kick_command(false, true, 7, "go"), "kick #7 \"go\"");
         assert_eq!(kick_command(false, false, 7, "go"), "kickid 7 \"go\"");
