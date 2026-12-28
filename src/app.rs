@@ -4545,7 +4545,9 @@ impl RconCodmwApp {
                         // cvar itself (on the Quake engine entering a cvar prints its value).
                         merge_maps(
                             &mut s.maps,
-                            s.rule("sv_mapRotation").map(parse_map_rotation).unwrap_or_default(),
+                            s.rule("sv_mapRotation")
+                                .map(parse_map_rotation)
+                                .unwrap_or_default(),
                         );
                         s.use_typed_rcon_password();
                         s.rcon_send("sv_mapRotation", RconTag::MapRotation);
