@@ -7698,186 +7698,206 @@ impl RconCodmwApp {
         // number (AddBan / the player menu) works there.
         let cod = s.is_cod();
 
-        egui::Panel::right("ban_controls")
-            .frame(Frame::new().inner_margin(Margin {
-                left: 8,
-                ..Default::default()
-            }))
-            .show_separator_line(false)
-            .exact_size(250.0)
-            .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    if ui
-                        .add(Button::new(tr!("Refresh")).min_size(egui::vec2(80.0, 18.0)))
-                        .clicked()
-                    {
-                        actions.push(Action::FetchBans(id));
-                    }
-                    if ui
-                        .add_enabled(
-                            s.ban_selected.is_some() && !cod,
-                            Button::new(tr!("Unban")).min_size(egui::vec2(80.0, 18.0)),
-                        )
-                        .on_disabled_hover_text(tr!(
-                            "CoD servers keep bans in ban.txt; there is no unban command"
-                        ))
-                        .clicked()
-                    {
-                        actions.push(Action::Unban(id));
-                    }
-                });
-                ui.horizontal(|ui| {
-                    ui.add_enabled_ui(!cod, |ui| {
+        let has_selection = s.ban_selected.is_some();
+        let height = ui.available_height();
+        let controls_w = 250.0;
+        // Fixed right column; the table takes the remaining width.
+        let table_w = (ui.available_width() - controls_w - 8.0).max(100.0);
+        let needle = s.ban_filter.trim().to_lowercase();
+        ui.horizontal(|ui| {
+            ui.allocate_ui_with_layout(
+                egui::vec2(table_w, height),
+                Layout::top_down(Align::Min),
+                |ui| {
+                    // The ban table takes the left side; the buttons and
+                    // the input fields sit in a fixed-width column on the right.
+                    list_frame(ui, p, |ui| {
+                        let selected = s.ban_selected;
+                        let mut clicked = None;
+                        let shown: Vec<usize> = (0..s.bans.len())
+                            .filter(|&i| {
+                                needle.is_empty()
+                                    || s.bans[i].ident.to_lowercase().contains(&needle)
+                            })
+                            .collect();
+                        styled_table(ui, "bans")
+                            .sense(Sense::click())
+                            .column(Column::exact(20.0))
+                            .column(Column::initial(40.0))
+                            .column(Column::initial(200.0).at_least(80.0).clip(true))
+                            .column(Column::remainder().clip(true))
+                            .header(HEADER_HEIGHT, |mut h| {
+                                h.col(|ui| {
+                                    plain_header(ui, p, "#");
+                                });
+                                h.col(|ui| {
+                                    plain_header(ui, p, tr!("Type"));
+                                });
+                                h.col(|ui| {
+                                    plain_header(ui, p, tr!("Steam ID / IP"));
+                                });
+                                h.col(|ui| {
+                                    plain_header(ui, p, tr!("Duration"));
+                                });
+                            })
+                            .body(|body| {
+                                body.rows(ROW_HEIGHT, shown.len(), |mut row| {
+                                    let i = shown[row.index()];
+                                    let b = &s.bans[i];
+                                    row.set_selected(selected == Some(i));
+                                    row.col(|ui| {
+                                        ui.label(format!("{:02}", i + 1));
+                                    });
+                                    row.col(|ui| {
+                                        ui.label(if b.is_ip { tr!("IP") } else { "ID" });
+                                    });
+                                    row.col(|ui| {
+                                        ui.add(
+                                            Label::new(&b.ident)
+                                                .wrap_mode(fit(ui))
+                                                .selectable(false),
+                                        );
+                                    });
+                                    row.col(|ui| {
+                                        ui.label(&b.duration);
+                                    });
+                                    if row.response().clicked() {
+                                        clicked = Some(i);
+                                    }
+                                });
+                            });
+                        if clicked.is_some() {
+                            s.ban_selected = clicked;
+                        }
+                    });
+                },
+            );
+            ui.separator();
+            ui.allocate_ui_with_layout(
+                egui::vec2(controls_w, height),
+                Layout::top_down(Align::Min),
+                |ui| {
+                    ui.horizontal(|ui| {
                         if ui
-                            .add(Button::new(tr!("Write")).min_size(egui::vec2(80.0, 18.0)))
-                            .on_hover_text(tr!(
-                                "Save the ban lists on the server (writeid / writeip)"
+                            .add(Button::new(tr!("Refresh")).min_size(egui::vec2(80.0, 18.0)))
+                            .clicked()
+                        {
+                            actions.push(Action::FetchBans(id));
+                        }
+                        if ui
+                            .add_enabled(
+                                has_selection && !cod,
+                                Button::new(tr!("Unban")).min_size(egui::vec2(80.0, 18.0)),
+                            )
+                            .on_disabled_hover_text(tr!(
+                                "CoD servers keep bans in ban.txt; there is no unban command"
                             ))
                             .clicked()
                         {
-                            actions.push(Action::BanCommand(id, "writeid;writeip"));
-                        }
-                        if ui
-                            .add(Button::new(tr!("Reload")).min_size(egui::vec2(80.0, 18.0)))
-                            .on_hover_text(tr!("Reload banned.cfg / listip.cfg on the server"))
-                            .clicked()
-                        {
-                            actions.push(Action::BanCommand(id, "exec banned.cfg;exec listip.cfg"));
+                            actions.push(Action::Unban(id));
                         }
                     });
-                    if cod {
-                        ui.label(
-                            RichText::new(tr!(
-                                "No ban list commands on CoD (bans live in ban.txt)"
-                            ))
-                            .color(p.weak_text),
-                        );
-                    }
-                });
-                ui.horizontal(|ui| {
-                    ui.add_enabled_ui(!cod, |ui| {
-                        if ui
-                            .add(
-                                Button::new(tr!("To ID Database")).min_size(egui::vec2(80.0, 18.0)),
-                            )
-                            .on_hover_text(tr!("Add the banned IDs to the Global ID Database"))
-                            .clicked()
-                        {
-                            actions.push(Action::BansToIdDb(id));
-                        }
-                        if ui
-                            .add(
-                                Button::new(tr!("From ID Database"))
-                                    .min_size(egui::vec2(80.0, 18.0)),
-                            )
-                            .on_hover_text(tr!("Add all bans from Global ID Database"))
-                            .clicked()
-                        {
-                            actions.push(Action::BansFromIdDb(id));
-                        }
-                    });
-                    if cod {
-                        ui.label(
-                            RichText::new(tr!("Steam IDs do not apply to CoD servers"))
+                    ui.horizontal(|ui| {
+                        ui.add_enabled_ui(!cod, |ui| {
+                            if ui
+                                .add(Button::new(tr!("Write")).min_size(egui::vec2(80.0, 18.0)))
+                                .on_hover_text(tr!(
+                                    "Save the ban lists on the server (writeid / writeip)"
+                                ))
+                                .clicked()
+                            {
+                                actions.push(Action::BanCommand(id, "writeid;writeip"));
+                            }
+                            if ui
+                                .add(Button::new(tr!("Reload")).min_size(egui::vec2(80.0, 18.0)))
+                                .on_hover_text(tr!("Reload banned.cfg / listip.cfg on the server"))
+                                .clicked()
+                            {
+                                actions.push(Action::BanCommand(
+                                    id,
+                                    "exec banned.cfg;exec listip.cfg",
+                                ));
+                            }
+                        });
+                        if cod {
+                            ui.label(
+                                RichText::new(tr!(
+                                    "No ban list commands on CoD (bans live in ban.txt)"
+                                ))
                                 .color(p.weak_text),
-                        );
-                    }
-                });
-                ui.add_space(6.0);
-                ui.label(tr!("Filter:"));
-                ui.add(
-                    TextEdit::singleline(&mut s.ban_filter)
-                        .align(egui::Align2::LEFT_CENTER)
-                        .desired_width(230.0),
-                )
-                .with_edit_menu();
-                ui.add_space(6.0);
-                ui.label(tr!("Steam ID or IP:"));
-                ui.add(
-                    TextEdit::singleline(ban_input)
-                        .align(egui::Align2::LEFT_CENTER)
-                        .hint_text(tr!("STEAM_1:0:123 / 1.2.3.4"))
-                        .desired_width(230.0),
-                )
-                .with_edit_menu();
-                ui.horizontal(|ui| {
-                    ui.label(tr!("Minutes:"));
-                    ui.add(DragValue::new(ban_minutes).range(0..=525_600));
-                    ui.label(RichText::new(tr!("0 = permanent")).color(p.weak_text));
-                });
-                ui.horizontal(|ui| {
-                    if ui
-                        .add(Button::new(tr!("Ban ID")).min_size(egui::vec2(80.0, 18.0)))
-                        .clicked()
-                    {
-                        actions.push(Action::AddBan { id, ip: false });
-                    }
-                    if ui
-                        .add(Button::new(tr!("Ban IP")).min_size(egui::vec2(80.0, 18.0)))
-                        .clicked()
-                    {
-                        actions.push(Action::AddBan { id, ip: true });
-                    }
-                });
-            });
-
-        // No CentralPanel here: it is meant for the window's top level and
-        // would cover the right-hand control panel when nested in this tab.
-        list_frame(ui, p, |ui| {
-            let selected = s.ban_selected;
-            let mut clicked = None;
-            let needle = s.ban_filter.trim().to_lowercase();
-            let shown: Vec<usize> = (0..s.bans.len())
-                .filter(|&i| needle.is_empty() || s.bans[i].ident.to_lowercase().contains(&needle))
-                .collect();
-            styled_table(ui, "bans")
-                .sense(Sense::click())
-                .column(Column::exact(20.0))
-                .column(Column::initial(40.0))
-                .column(Column::initial(200.0).at_least(80.0).clip(true))
-                .column(Column::remainder().clip(true))
-                .header(HEADER_HEIGHT, |mut h| {
-                    h.col(|ui| {
-                        plain_header(ui, p, "#");
-                    });
-                    h.col(|ui| {
-                        plain_header(ui, p, tr!("Type"));
-                    });
-                    h.col(|ui| {
-                        plain_header(ui, p, tr!("Steam ID / IP"));
-                    });
-                    h.col(|ui| {
-                        plain_header(ui, p, tr!("Duration"));
-                    });
-                })
-                .body(|body| {
-                    body.rows(ROW_HEIGHT, shown.len(), |mut row| {
-                        let i = shown[row.index()];
-                        let b = &s.bans[i];
-                        row.set_selected(selected == Some(i));
-                        row.col(|ui| {
-                            ui.label(format!("{:02}", i + 1));
-                        });
-                        row.col(|ui| {
-                            ui.label(if b.is_ip { tr!("IP") } else { "ID" });
-                        });
-                        row.col(|ui| {
-                            ui.add(Label::new(&b.ident).wrap_mode(fit(ui)).selectable(false));
-                        });
-                        row.col(|ui| {
-                            ui.label(&b.duration);
-                        });
-                        if row.response().clicked() {
-                            clicked = Some(i);
+                            );
                         }
                     });
-                });
-            if clicked.is_some() {
-                s.ban_selected = clicked;
-            }
+                    ui.horizontal(|ui| {
+                        ui.add_enabled_ui(!cod, |ui| {
+                            if ui
+                                .add(
+                                    Button::new(tr!("To ID Database"))
+                                        .min_size(egui::vec2(80.0, 18.0)),
+                                )
+                                .on_hover_text(tr!("Add the banned IDs to the Global ID Database"))
+                                .clicked()
+                            {
+                                actions.push(Action::BansToIdDb(id));
+                            }
+                            if ui
+                                .add(
+                                    Button::new(tr!("From ID Database"))
+                                        .min_size(egui::vec2(80.0, 18.0)),
+                                )
+                                .on_hover_text(tr!("Add all bans from Global ID Database"))
+                                .clicked()
+                            {
+                                actions.push(Action::BansFromIdDb(id));
+                            }
+                        });
+                        if cod {
+                            ui.label(
+                                RichText::new(tr!("Steam IDs do not apply to CoD servers"))
+                                    .color(p.weak_text),
+                            );
+                        }
+                    });
+                    ui.add_space(6.0);
+                    ui.label(tr!("Filter:"));
+                    ui.add(
+                        TextEdit::singleline(&mut s.ban_filter)
+                            .align(egui::Align2::LEFT_CENTER)
+                            .desired_width(230.0),
+                    )
+                    .with_edit_menu();
+                    ui.add_space(6.0);
+                    ui.label(tr!("Steam ID or IP:"));
+                    ui.add(
+                        TextEdit::singleline(ban_input)
+                            .align(egui::Align2::LEFT_CENTER)
+                            .hint_text(tr!("STEAM_1:0:123 / 1.2.3.4"))
+                            .desired_width(230.0),
+                    )
+                    .with_edit_menu();
+                    ui.horizontal(|ui| {
+                        ui.label(tr!("Minutes:"));
+                        ui.add(DragValue::new(ban_minutes).range(0..=525_600));
+                        ui.label(RichText::new(tr!("0 = permanent")).color(p.weak_text));
+                    });
+                    ui.horizontal(|ui| {
+                        if ui
+                            .add(Button::new(tr!("Ban ID")).min_size(egui::vec2(80.0, 18.0)))
+                            .clicked()
+                        {
+                            actions.push(Action::AddBan { id, ip: false });
+                        }
+                        if ui
+                            .add(Button::new(tr!("Ban IP")).min_size(egui::vec2(80.0, 18.0)))
+                            .clicked()
+                        {
+                            actions.push(Action::AddBan { id, ip: true });
+                        }
+                    });
+                },
+            );
         });
     }
-
     fn change_level_tab(
         &mut self,
         ui: &mut Ui,

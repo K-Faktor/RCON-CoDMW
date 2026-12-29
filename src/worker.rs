@@ -761,10 +761,10 @@ impl RconWorker {
                 answer: answer.clone(),
             });
             if answer.contains("Bad command or cvar") {
-                // Old CoD4/CoD4X builds (e.g. CoD4X 1245) have no logaddress_add:
-                // the engine writes the log to a file on the server only.
+                // Neither stock CoD4 nor CoD4X has logaddress_add or log: the engine
+                // writes the log to a file on the server only (g_log).
                 return Err(tr!(
-                    "The server does not know `{command}` (old CoD4/CoD4X build); it writes the log to a file on the server only (g_log)"
+                    "CoD/CoD4X servers have no network log (`{command}` does not exist); the engine writes the log to a file on the server only (g_log)"
                 )
                 .into());
             }

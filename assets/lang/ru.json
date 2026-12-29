@@ -279,7 +279,7 @@
  "Get Log (Internet)": "Получить лог (Интернет)",
  "Get Log (LAN)": "Получить лог (LAN)",
  "Get Log failed: {e}": "Не удалось получить лог: {e}",
-  "The server does not know `{command}` (old CoD4/CoD4X build); it writes the log to a file on the server only (g_log)": "Сервер не знает команду `{command}` (старая сборка CoD4/CoD4X); лог он пишет только в файл на сервере (g_log)",
+  "CoD/CoD4X servers have no network log (`{command}` does not exist); the engine writes the log to a file on the server only (g_log)": "Серверы CoD/CoD4X не поддерживают сетевой лог (команды `{command}` нет); движок пишет лог только в файл на сервере (g_log)",
  "GitHub API rate limit was exceeded or access was denied. Please try again later.": "GitHub ограничил частоту запросов или отклонил доступ. Повторите попытку позже.",
  "GitHub returned 404. Check that the repository is public and the release is published (not a draft).": "GitHub вернул 404. Проверьте, что репозиторий общедоступен, а релиз опубликован и не является черновиком.",
  "GitHub returned an unexpected response. Check that a final release with a version tag is published.": "GitHub вернул неожиданный ответ. Проверьте, опубликован ли финальный релиз с тегом версии.",
