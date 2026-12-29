@@ -9625,10 +9625,10 @@ fn apply_seen_durations(s: &mut Server) {
         current.insert(key.clone());
         let first = s.seen.entry(key).or_insert(now);
         let elapsed = now.duration_since(*first).as_secs_f32();
-        if let Some(p) = s.players.iter_mut().find(|p| p.name == pl.name) {
-            if p.duration == 0.0 {
-                p.duration = elapsed;
-            }
+        if let Some(p) = s.players.iter_mut().find(|p| p.name == pl.name)
+            && p.duration == 0.0
+        {
+            p.duration = elapsed;
         }
     }
     s.seen.retain(|k, _| current.contains(k));
