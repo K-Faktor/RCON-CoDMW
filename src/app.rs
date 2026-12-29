@@ -198,6 +198,11 @@ struct Server {
     pending_change: Option<String>,
     /// Players from RCON `status` (Steam ID, IP, ping, loss).
     status_players: Vec<StatusPlayer>,
+    /// First time a player (key: Steam ID, else name) was seen in `status`, for
+    /// engines whose status answer has no connection time (CoD/CoD4X).
+    seen: HashMap<String, Instant>,
+    /// The "CoD has no ban list" console note was already shown (once per server).
+    cod_ban_note: bool,
     /// `players` was filled from `status` because A2S_PLAYER answered none (CS2).
     players_from_status: bool,
     last_status: Option<Instant>,
@@ -293,6 +298,8 @@ impl Server {
             maps_loading: false,
             pending_change: None,
             status_players: Vec::new(),
+            seen: HashMap::new(),
+            cod_ban_note: false,
             players_from_status: false,
             last_status: None,
             log_requested: None,
@@ -3516,6 +3523,24 @@ impl RconCodmwApp {
                                 if s.players_from_status || s.players.is_empty() {
                                     s.players = players_from_status(&s.status_players);
                                     s.players_from_status = !s.players.is_empty();
+                                    // CoD/CoD4X status has no connection time: use the
+                                    // time elapsed since the player was first seen.
+                                    let now = Instant::now();
+                                    let mut current: HashSet<String> = HashSet::new();
+                                    for (i, pl) in s.status_players.iter().enumerate() {
+                                        let key = if pl.steam_id.is_empty() {
+                                            pl.name.clone()
+                                        } else {
+                                            pl.steam_id.clone()
+                                        };
+                                        current.insert(key.clone());
+                                        let first = s.seen.entry(key).or_insert(now);
+                                        let elapsed = now.duration_since(*first).as_secs_f32();
+                                        if let Some(p) = s.players.get_mut(i) {
+                                            p.duration = elapsed;
+                                        }
+                                    }
+                                    s.seen.retain(|k, _| current.contains(k));
                                 }
                                 if self.settings.iddb_auto_add {
                                     for pl in &s.status_players {
@@ -4525,12 +4550,16 @@ impl RconCodmwApp {
                 if let Some(s) = self.server_mut(id) {
                     if s.is_cod() {
                         // Stock CoD servers have no ban list command: the bans live in
-                        // ban.txt on the server and can only be managed there.
+                        // ban.txt on the server and can only be managed there. The note
+                        // is shown once per server; auto-refresh would spam it otherwise.
                         s.bans.clear();
                         s.ban_selected = None;
-                        s.append_console(tr!(
-                            "*** CoD servers have no ban list command (listid/listip do not exist); bans are kept in ban.txt on the server"
-                        ));
+                        if !s.cod_ban_note {
+                            s.cod_ban_note = true;
+                            s.append_console(tr!(
+                                "*** CoD servers have no ban list command (listid/listip do not exist); bans are kept in ban.txt on the server"
+                            ));
+                        }
                         return;
                     }
                     s.use_typed_rcon_password();
@@ -4704,10 +4733,12 @@ impl RconCodmwApp {
                             return;
                         }
                         // The input is a client number (as in `status`).
+                        // CoD4X: `tempban <user> <N>m <reason>` (no tempBanClient).
                         let cmd = if minutes == 0 {
                             format!("banClient {ident}")
                         } else {
-                            format!("tempBanClient {ident}")
+                            let mins = minutes.min(30 * 24 * 60);
+                            format!("tempban {ident} {mins}m Banned by admin")
                         };
                         s.use_typed_rcon_password();
                         s.rcon_send(cmd, RconTag::Console);
@@ -4840,10 +4871,13 @@ impl RconCodmwApp {
                     if cod {
                         // CoD bans by client number: banClient is permanent, tempBanClient
                         // temporary. Both drop the player from the server themselves.
+                        // CoD4X has no tempBanClient (that was stock CoD4): the command is
+                        // `tempban <user> <time> <reason>` with a m/h/d suffix; 30 days max.
                         cmds.push(if minutes == 0 {
                             format!("banClient {userid}")
                         } else {
-                            format!("tempBanClient {userid}")
+                            let mins = minutes.min(30 * 24 * 60);
+                            format!("tempban {userid} {mins}m Banned by admin")
                         });
                         write = None;
                     } else if ip {
