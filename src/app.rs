@@ -7821,67 +7821,65 @@ impl RconCodmwApp {
                 });
             });
 
-        egui::CentralPanel::default()
-            .frame(Frame::new())
-            .show(ui, |ui| {
-                list_frame(ui, p, |ui| {
-                    let selected = s.ban_selected;
-                    let mut clicked = None;
-                    let needle = s.ban_filter.trim().to_lowercase();
-                    let shown: Vec<usize> = (0..s.bans.len())
-                        .filter(|&i| {
-                            needle.is_empty() || s.bans[i].ident.to_lowercase().contains(&needle)
-                        })
-                        .collect();
-                    styled_table(ui, "bans")
-                        .sense(Sense::click())
-                        .column(Column::exact(20.0))
-                        .column(Column::initial(40.0))
-                        .column(Column::initial(200.0).at_least(80.0).clip(true))
-                        .column(Column::remainder().clip(true))
-                        .header(HEADER_HEIGHT, |mut h| {
-                            h.col(|ui| {
-                                plain_header(ui, p, "#");
-                            });
-                            h.col(|ui| {
-                                plain_header(ui, p, tr!("Type"));
-                            });
-                            h.col(|ui| {
-                                plain_header(ui, p, tr!("Steam ID / IP"));
-                            });
-                            h.col(|ui| {
-                                plain_header(ui, p, tr!("Duration"));
-                            });
-                        })
-                        .body(|body| {
-                            body.rows(ROW_HEIGHT, shown.len(), |mut row| {
-                                let i = shown[row.index()];
-                                let b = &s.bans[i];
-                                row.set_selected(selected == Some(i));
-                                row.col(|ui| {
-                                    ui.label(format!("{:02}", i + 1));
-                                });
-                                row.col(|ui| {
-                                    ui.label(if b.is_ip { tr!("IP") } else { "ID" });
-                                });
-                                row.col(|ui| {
-                                    ui.add(
-                                        Label::new(&b.ident).wrap_mode(fit(ui)).selectable(false),
-                                    );
-                                });
-                                row.col(|ui| {
-                                    ui.label(&b.duration);
-                                });
-                                if row.response().clicked() {
-                                    clicked = Some(i);
-                                }
-                            });
+        // No CentralPanel here: it is meant for the window's top level and
+        // would cover the right-hand control panel when nested in this tab.
+        list_frame(ui, p, |ui| {
+            let selected = s.ban_selected;
+            let mut clicked = None;
+            let needle = s.ban_filter.trim().to_lowercase();
+            let shown: Vec<usize> = (0..s.bans.len())
+                .filter(|&i| {
+                    needle.is_empty() || s.bans[i].ident.to_lowercase().contains(&needle)
+                })
+                .collect();
+            styled_table(ui, "bans")
+                .sense(Sense::click())
+                .column(Column::exact(20.0))
+                .column(Column::initial(40.0))
+                .column(Column::initial(200.0).at_least(80.0).clip(true))
+                .column(Column::remainder().clip(true))
+                .header(HEADER_HEIGHT, |mut h| {
+                    h.col(|ui| {
+                        plain_header(ui, p, "#");
+                    });
+                    h.col(|ui| {
+                        plain_header(ui, p, tr!("Type"));
+                    });
+                    h.col(|ui| {
+                        plain_header(ui, p, tr!("Steam ID / IP"));
+                    });
+                    h.col(|ui| {
+                        plain_header(ui, p, tr!("Duration"));
+                    });
+                })
+                .body(|body| {
+                    body.rows(ROW_HEIGHT, shown.len(), |mut row| {
+                        let i = shown[row.index()];
+                        let b = &s.bans[i];
+                        row.set_selected(selected == Some(i));
+                        row.col(|ui| {
+                            ui.label(format!("{:02}", i + 1));
                         });
-                    if clicked.is_some() {
-                        s.ban_selected = clicked;
-                    }
+                        row.col(|ui| {
+                            ui.label(if b.is_ip { tr!("IP") } else { "ID" });
+                        });
+                        row.col(|ui| {
+                            ui.add(
+                                Label::new(&b.ident).wrap_mode(fit(ui)).selectable(false),
+                            );
+                        });
+                        row.col(|ui| {
+                            ui.label(&b.duration);
+                        });
+                        if row.response().clicked() {
+                            clicked = Some(i);
+                        }
+                    });
                 });
-            });
+            if clicked.is_some() {
+                s.ban_selected = clicked;
+            }
+        });
     }
 
     fn change_level_tab(
