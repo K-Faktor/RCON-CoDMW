@@ -3410,6 +3410,7 @@ impl RconCodmwApp {
                             } else {
                                 players
                             };
+                            apply_seen_durations(s);
                         }
                         Err(e) => {
                             s.query_failed(e.unreachable);
@@ -3524,29 +3525,7 @@ impl RconCodmwApp {
                                     s.players = players_from_status(&s.status_players);
                                     s.players_from_status = !s.players.is_empty();
                                 }
-                                // CoD/CoD4X status has no connection time: use the time
-                                // elapsed since the player was first seen instead. Runs
-                                // regardless of where the player list came from (A2S
-                                // answers for CoD4X have no time either; duration 0).
-                                let now = Instant::now();
-                                let mut current: HashSet<String> = HashSet::new();
-                                for pl in &s.status_players {
-                                    let key = if pl.steam_id.is_empty() {
-                                        pl.name.clone()
-                                    } else {
-                                        pl.steam_id.clone()
-                                    };
-                                    current.insert(key.clone());
-                                    let first = s.seen.entry(key).or_insert(now);
-                                    let elapsed = now.duration_since(*first).as_secs_f32();
-                                    if let Some(p) =
-                                        s.players.iter_mut().find(|p| p.name == pl.name)
-                                        && p.duration == 0.0
-                                    {
-                                        p.duration = elapsed;
-                                    }
-                                }
-                                s.seen.retain(|k, _| current.contains(k));
+                                apply_seen_durations(s);
                                 if self.settings.iddb_auto_add {
                                     for pl in &s.status_players {
                                         if self.iddb.observe(&pl.steam_id, &pl.name, true) {
@@ -9625,6 +9604,34 @@ fn q3_layout_job(text: &str, base: Color32, font: egui::FontId) -> egui::text::L
 /// raw name with q3_layout_job instead.
 fn plain_name(name: &str) -> String {
     rcon_codmw::query::strip_q3_colors(name)
+}
+
+/// Fill in connection times for engines whose `status` and A2S answers carry
+/// no time (CoD/CoD4X): the elapsed time since the player was first seen.
+/// Called after every rebuild of the player list, whichever source it came
+/// from — the A2S refresh would otherwise wipe the times again.
+fn apply_seen_durations(s: &mut Server) {
+    if s.status_players.is_empty() {
+        return;
+    }
+    let now = Instant::now();
+    let mut current: HashSet<String> = HashSet::new();
+    for pl in &s.status_players {
+        let key = if pl.steam_id.is_empty() {
+            pl.name.clone()
+        } else {
+            pl.steam_id.clone()
+        };
+        current.insert(key.clone());
+        let first = s.seen.entry(key).or_insert(now);
+        let elapsed = now.duration_since(*first).as_secs_f32();
+        if let Some(p) = s.players.iter_mut().find(|p| p.name == pl.name) {
+            if p.duration == 0.0 {
+                p.duration = elapsed;
+            }
+        }
+    }
+    s.seen.retain(|k, _| current.contains(k));
 }
 
 /// One list cell. Selected rows use the selection text color for everything.
