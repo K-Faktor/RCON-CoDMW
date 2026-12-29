@@ -3523,25 +3523,30 @@ impl RconCodmwApp {
                                 if s.players_from_status || s.players.is_empty() {
                                     s.players = players_from_status(&s.status_players);
                                     s.players_from_status = !s.players.is_empty();
-                                    // CoD/CoD4X status has no connection time: use the
-                                    // time elapsed since the player was first seen.
-                                    let now = Instant::now();
-                                    let mut current: HashSet<String> = HashSet::new();
-                                    for (i, pl) in s.status_players.iter().enumerate() {
-                                        let key = if pl.steam_id.is_empty() {
-                                            pl.name.clone()
-                                        } else {
-                                            pl.steam_id.clone()
-                                        };
-                                        current.insert(key.clone());
-                                        let first = s.seen.entry(key).or_insert(now);
-                                        let elapsed = now.duration_since(*first).as_secs_f32();
-                                        if let Some(p) = s.players.get_mut(i) {
-                                            p.duration = elapsed;
-                                        }
-                                    }
-                                    s.seen.retain(|k, _| current.contains(k));
                                 }
+                                // CoD/CoD4X status has no connection time: use the time
+                                // elapsed since the player was first seen instead. Runs
+                                // regardless of where the player list came from (A2S
+                                // answers for CoD4X have no time either; duration 0).
+                                let now = Instant::now();
+                                let mut current: HashSet<String> = HashSet::new();
+                                for pl in &s.status_players {
+                                    let key = if pl.steam_id.is_empty() {
+                                        pl.name.clone()
+                                    } else {
+                                        pl.steam_id.clone()
+                                    };
+                                    current.insert(key.clone());
+                                    let first = s.seen.entry(key).or_insert(now);
+                                    let elapsed = now.duration_since(*first).as_secs_f32();
+                                    if let Some(p) =
+                                        s.players.iter_mut().find(|p| p.name == pl.name)
+                                        && p.duration == 0.0
+                                    {
+                                        p.duration = elapsed;
+                                    }
+                                }
+                                s.seen.retain(|k, _| current.contains(k));
                                 if self.settings.iddb_auto_add {
                                     for pl in &s.status_players {
                                         if self.iddb.observe(&pl.steam_id, &pl.name, true) {
