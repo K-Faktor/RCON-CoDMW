@@ -766,8 +766,7 @@ impl RconWorker {
                 return Err(tr!(
                     "CoD/CoD4X servers have no network log (`{command}` does not exist); the engine writes the log to a file on the server only (g_log)",
                     command = command
-                )
-                .into());
+                ));
             }
         }
         Ok(target)
